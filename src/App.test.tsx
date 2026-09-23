@@ -28,14 +28,12 @@ const start = () => {
 };
 const nav = () => within(screen.getByRole("navigation"));
 describe("connected local prototype", () => {
-  it("renders the dashboard with seeded financial capacity", () => {
+  it("opens on goals and keeps the product overview on the public homepage", () => {
     start();
-    expect(
-      screen.getByRole("heading", { name: /Your future is taking shape/ }),
-    ).toBeTruthy();
-    expect(screen.getByText("Rs 18,000")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "My goals" })).toBeTruthy();
+    expect(nav().queryByRole("button", { name: "Overview" })).toBeNull();
   });
-  it("creates a goal through the dashboard and keeps the modal open during navigation", async () => {
+  it("creates a goal from the goals page", async () => {
     const user = start();
     await user.click(screen.getByRole("button", { name: "New goal" }));
     await user.type(
@@ -137,9 +135,7 @@ describe("connected local prototype", () => {
   it("recovers from invalid stored data", () => {
     localStorage.setItem("trustline-plan", "broken json");
     start();
-    expect(
-      screen.getByRole("heading", { name: /Your future is taking shape/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "My goals" })).toBeTruthy();
   });
   it("renders each future tool and the KidsMode flow", async () => {
     const user = start();
