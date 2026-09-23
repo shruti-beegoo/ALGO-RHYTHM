@@ -25,6 +25,30 @@ def test_plan_update_is_versioned_and_rejects_stale_writes(client,access,plan):
     history=client.get("/api/history",headers=access).json()
     assert [r["version"] for r in history]==[2,1]
 
+def test_goal_changes_are_saved_with_a_specific_history_reason(client, access, plan):
+    plan["goals"][0]["name"] = "Japan together"
+    saved = client.put("/api/workspace", headers=access, json={
+        "plan": plan, "version": 1, "reason": "Goal updated: Japan together"
+    })
+    assert saved.status_code == 200
+    history = client.get("/api/history", headers=access).json()
+    assert history[0]["reason"] == "Goal updated: Japan together"
+
+def test_auto_balance_priorities_is_atomic_and_persistent(client, access):
+    result = client.post("/api/goals/auto-balance", headers=access, json={"version": 1})
+    assert result.status_code == 200
+    data = result.json()
+    assert data["version"] == 2
+    needs = [row["need"] for row in data["facts"]["allocations"]]
+    assert needs == sorted(needs)
+    assert [goal["priority"] for goal in data["plan"]["goals"]] == [1, 2, 3]
+    stored = client.get("/api/workspace", headers=access).json()
+    assert stored["plan"] == data["plan"]
+    history = client.get("/api/history", headers=access).json()
+    assert history[0]["reason"] == "Goal priorities auto-balanced"
+    stale = client.post("/api/goals/auto-balance", headers=access, json={"version": 1})
+    assert stale.status_code == 409
+
 def test_preview_does_not_save_and_apply_requires_verification(client,access):
     reply=chat(client,access)
     assert reply.status_code==200,reply.text
@@ -87,6 +111,10 @@ def test_invalid_goals_rejected(client,plan,field,value):
 def test_duplicate_goals_rejected(client,plan):
     plan["goals"].append(copy.deepcopy(plan["goals"][0]))
     assert client.post("/api/workspaces",json={"plan":plan}).status_code==422
+
+def test_duplicate_goal_priorities_are_rejected(client, plan):
+    plan["goals"][1]["priority"] = 2
+    assert client.post("/api/workspaces", json={"plan": plan}).status_code == 422
 
 def proposal(change,constraints=None):
     return Proposal.model_validate({"title":"Test","rationale":"Example","changes":[change],"constraints":constraints or []})

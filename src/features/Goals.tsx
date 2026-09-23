@@ -22,8 +22,9 @@ export default function Goals({
   update,
   notify,
   navigate,
+  autoBalance,
   create = false,
-}: FeatureProps & { create?: boolean }) {
+}: FeatureProps & { create?: boolean; autoBalance?: () => Promise<void> }) {
   const facts = usePlanFacts(plan);
   const forGoal = (g: Goal) =>
     facts.allocations.find((r) => r.goal.id === g.id)!;
@@ -88,10 +89,13 @@ export default function Goals({
     const i = sorted.findIndex((g) => g.id === id);
     if (i + dir < 0 || i + dir >= sorted.length) return;
     [sorted[i], sorted[i + dir]] = [sorted[i + dir], sorted[i]];
-    update({
-      ...plan,
-      goals: sorted.map((g, j) => ({ ...g, priority: j + 1 })),
-    });
+    update(
+      {
+        ...plan,
+        goals: sorted.map((g, j) => ({ ...g, priority: j + 1 })),
+      },
+      "Goal priorities reordered",
+    );
     notify(
       "Priorities updated. Your allocation and Life Map have been recalculated.",
     );
@@ -162,7 +166,8 @@ export default function Goals({
         </span>
         <button
           className="capacity-balance-button"
-          onClick={() => navigate("pathways")}
+          onClick={() => void autoBalance?.()}
+          disabled={!autoBalance}
         >
           Auto-Balance Priorities
         </button>
@@ -192,13 +197,16 @@ export default function Goals({
                   onDelete={() => setDeleting(g.id)}
                   onCancelDelete={() => setDeleting(null)}
                   onConfirmDelete={() => {
-                    update({
-                      ...plan,
-                      goals: plan.goals
-                        .filter((x) => x.id !== g.id)
-                        .sort((a, b) => a.priority - b.priority)
-                        .map((x, j) => ({ ...x, priority: j + 1 })),
-                    });
+                    update(
+                      {
+                        ...plan,
+                        goals: plan.goals
+                          .filter((x) => x.id !== g.id)
+                          .sort((a, b) => a.priority - b.priority)
+                          .map((x, j) => ({ ...x, priority: j + 1 })),
+                      },
+                      `Goal deleted: ${g.name}`,
+                    );
                     setDeleting(null);
                     notify("Goal removed from this plan.");
                   }}
@@ -359,12 +367,16 @@ export default function Goals({
                   notify("Give your goal a name.");
                   return;
                 }
-                update({
-                  ...plan,
-                  goals: plan.goals.some((x) => x.id === g.id)
-                    ? plan.goals.map((x) => (x.id === g.id ? g : x))
-                    : [...plan.goals, g],
-                });
+                const existed = plan.goals.some((x) => x.id === g.id);
+                update(
+                  {
+                    ...plan,
+                    goals: existed
+                      ? plan.goals.map((x) => (x.id === g.id ? g : x))
+                      : [...plan.goals, g],
+                  },
+                  `${existed ? "Goal updated" : "Goal created"}: ${g.name}`,
+                );
                 setEditing(null);
                 notify("Goal saved. Your whole plan has been recalculated.");
               }}

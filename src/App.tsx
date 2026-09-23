@@ -99,14 +99,26 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
     setMobile(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const update = (p: Plan) => {
-    if (validatePlan(p)) void connection.save(p);
+  const update = (p: Plan, reason?: string) => {
+    if (validatePlan(p)) void connection.save(p, reason);
     else
       setToast(
         "Please check your values. Amounts must be valid and timelines at least one month.",
       );
   };
-  const props = { plan, update, notify: setToast, navigate };
+  const props = {
+    plan,
+    update,
+    notify: setToast,
+    navigate,
+    autoBalance: async () => {
+      const result = await connection.autoBalance();
+      if (result)
+        setToast(
+          "Priorities auto-balanced and saved. Smaller monthly requirements now receive funding first.",
+        );
+    },
+  };
   const current = nav.find((n) => page.startsWith(n[0]));
   return (
     <CoachProvider connection={connection} plan={plan}>
