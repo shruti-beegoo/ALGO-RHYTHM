@@ -32,6 +32,14 @@ describe("connected local prototype", () => {
     start();
     expect(screen.getByRole("heading", { name: "My goals" })).toBeTruthy();
     expect(nav().queryByRole("button", { name: "Overview" })).toBeNull();
+    expect(screen.getByText("Available monthly surplus")).toBeTruthy();
+    expect(screen.getByText(/Capacity Deficit:/)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Import Goal Screenshot" }),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByRole("button", { name: "Ask AI Coach" }),
+    ).toHaveLength(3);
   });
   it("creates a goal from the goals page", async () => {
     const user = start();

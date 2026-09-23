@@ -212,7 +212,7 @@ describe("live coach wiring", () => {
       }),
     );
     await user.click(
-      screen.getAllByRole("button", { name: "Help me plan this goal" })[0],
+      screen.getAllByRole("button", { name: "Ask AI Coach" })[0],
     );
     expect(
       (screen.getByLabelText("Conversation focus") as HTMLSelectElement).value,
