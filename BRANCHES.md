@@ -1,6 +1,6 @@
-﻿# Local feature branches
+# Local feature branches
 
-The complete testable app is checked out on **integration/local-demo**. These branches and commits are local only.
+The complete app with the AI backend is checked out on **integration/ai-local-demo**. The original frontend integration is preserved on **integration/local-demo**. These branches and commits are local only.
 
 Branches are stacked in this order. Each feature depends on the earlier foundation and shared engine; they are not independent forks from main. The integration branch wires all screens together, includes the dependency lockfile, and contains final test/formatting fixes.
 

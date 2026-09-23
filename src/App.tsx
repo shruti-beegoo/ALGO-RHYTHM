@@ -196,7 +196,7 @@ export default function App() {
                 <strong>{current?.[1] ?? "Roadmap"}</strong>
               </div>
               <div className="topbar-right">
-                <CoachButton />
+                {page !== "kids" && <CoachButton />}
                 <span className="demo-label">
                   <span className="live-dot" /> LOCAL DEMO
                 </span>

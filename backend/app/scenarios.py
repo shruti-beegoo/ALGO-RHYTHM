@@ -1,4 +1,4 @@
-﻿from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 from .schemas import Plan, Proposal, VersionRequest
 from .database import Scenario
@@ -23,10 +23,19 @@ def validate_proposal(plan: Plan, proposal: Proposal):
                 raise ValueError("A proposed change references an unknown goal.")
             if change.field == "purchase" and change.value > goals[change.goal_id].saved:
                 raise ValueError("A purchase cannot exceed the selected goal's saved balance.")
-            if change.field == "target" and change.value <= 0:
+            if change.field == "purchase" and change.operation != "set":
+                raise ValueError("A purchase must specify a single withdrawal amount.")
+            if change.field == "target" and change.operation == "set" and change.value <= 0:
                 raise ValueError("A goal target must remain positive.")
-            if change.field in ("months", "priority") and (not change.value.is_integer() or change.value < 1):
+            if change.field in ("months", "priority") and (not change.value.is_integer() or (change.operation == "set" and change.value < 1)):
                 raise ValueError("Deadlines and priorities must use whole positive numbers.")
+
+def change_value(current, change):
+    if change.operation == "add":
+        return current + change.value
+    if change.operation == "subtract":
+        return current - change.value
+    return change.value
 
 def candidate(plan: Plan, proposal: Proposal):
     validate_proposal(plan, proposal)
@@ -34,13 +43,14 @@ def candidate(plan: Plan, proposal: Proposal):
     goals = {g["id"]: g for g in raw["goals"]}
     for change in proposal.changes:
         if change.goal_id is None:
-            raw["profile"][change.field] = change.value
+            raw["profile"][change.field] = change_value(raw["profile"][change.field], change)
         else:
             g = goals[change.goal_id]
             if change.field == "purchase":
                 g["saved"] -= change.value
             else:
-                g[change.field] = int(change.value) if change.field in ("months", "priority") else change.value
+                value = change_value(g[change.field], change)
+                g[change.field] = int(value) if change.field in ("months", "priority") else value
     try:
         result = Plan.model_validate(raw)
     except ValueError:

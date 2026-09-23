@@ -1,4 +1,4 @@
-﻿"""Authoritative financial calculations. No model is involved in arithmetic."""
+"""Authoritative financial calculations. No model is involved in arithmetic."""
 from .schemas import Plan, Goal
 
 def expenses(p):
@@ -44,10 +44,17 @@ def compare(before: Plan, after: Plan):
     original = {r["goal"]["id"]: r for r in a["allocations"]}
     affected = []
     for r in b["allocations"]:
-        old = original[r["goal"]["id"]]
+        old = original.get(r["goal"]["id"], {"amount": 0, "need": 0, "eta": None})
         affected.append({"id": r["goal"]["id"], "name": r["goal"]["name"],
                          "beforeMonthly": old["amount"], "afterMonthly": r["amount"],
                          "beforeEta": old["eta"], "afterEta": r["eta"],
                          "beforeRequired": old["need"], "afterRequired": r["need"]})
+    current_ids = {r["goal"]["id"] for r in b["allocations"]}
+    for goal_id, old in original.items():
+        if goal_id not in current_ids:
+            affected.append({"id": goal_id, "name": old["goal"]["name"],
+                             "beforeMonthly": old["amount"], "afterMonthly": 0,
+                             "beforeEta": old["eta"], "afterEta": None,
+                             "beforeRequired": old["need"], "afterRequired": 0, "removed": True})
     return {"before": a, "after": b, "goals": affected}
 

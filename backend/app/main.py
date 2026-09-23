@@ -1,4 +1,4 @@
-﻿import secrets
+import secrets
 from contextlib import asynccontextmanager
 from typing import Annotated
 from fastapi import FastAPI, Depends, Header, HTTPException, Request
@@ -89,13 +89,8 @@ def create_app(settings=None, gateway=None):
                  "summary": calculate(Plan.model_validate(s.plan))["summary"]} for s in snapshots]
 
     # AI routes are registered separately to keep calculations independent.
-    try:
-        from .chat import register_chat
-    except ModuleNotFoundError as exc:
-        if exc.name != "backend.app.chat":
-            raise
-    else:
-        register_chat(app, db, workspace)
+    from .chat import register_chat
+    register_chat(app, db, workspace)
     return app
 
 def state(ws):

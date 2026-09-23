@@ -13,7 +13,15 @@ import {
   SectionTitle,
   type FeatureProps,
 } from "../ui";
-const catalogue = catalogueData as {id:string;name:string;category:Category;price:number;extras:number;condition:string;detail:string}[];
+const catalogue = catalogueData as {
+  id: string;
+  name: string;
+  category: Category;
+  price: number;
+  extras: number;
+  condition: string;
+  detail: string;
+}[];
 export default function Marketplace({
   plan,
   update,

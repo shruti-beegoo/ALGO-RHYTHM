@@ -1,3 +1,4 @@
+from datetime import date
 import time
 import threading
 from collections import defaultdict, deque
@@ -60,7 +61,7 @@ def register_chat(app, db, workspace):
                                   .order_by(Snapshot.version.desc()).limit(1))
         from .marketplace import alternatives
         options = alternatives(plan, body.goal_id) if body.mode == "smartmatch" else []
-        context = {"plan": plan.model_dump(), "verified": facts, "goal_id": body.goal_id, "mode": body.mode,
+        context = {"today": date.today().isoformat(), "plan": plan.model_dump(), "verified": facts, "goal_id": body.goal_id, "mode": body.mode,
                    "question": body.message, "controlled_alternatives": options, "history": [{"role": r.role, "text": r.content, "plan_version": r.version}
                                                         for r in reversed(recent)],
                    "recent_change": compare(Plan.model_validate(previous.plan), plan) if previous else None}

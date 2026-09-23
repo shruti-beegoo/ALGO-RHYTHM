@@ -1,9 +1,9 @@
-﻿from typing import Annotated, Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Money = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
+Money = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False, strict=True)]
 class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
 
 class Profile(StrictModel):
     income: Money
@@ -17,7 +17,7 @@ class Goal(StrictModel):
     id: str = Field(min_length=1, max_length=80)
     name: str = Field(min_length=1, max_length=80)
     category: Literal["Travel", "Vehicle", "Education", "Home", "Technology", "Other"]
-    target: Annotated[float, Field(gt=0, le=1e9, allow_inf_nan=False)]
+    target: Annotated[float, Field(gt=0, le=1e9, allow_inf_nan=False, strict=True)]
     saved: Money
     months: int = Field(ge=1, le=600, strict=True)
     priority: int = Field(ge=1, le=30, strict=True)
@@ -42,6 +42,7 @@ class WorkspaceCreate(StrictModel):
     plan: Plan
 
 class Change(StrictModel):
+    operation: Literal["set", "add", "subtract"] = "set"
     goal_id: str | None = None
     field: Literal["income", "living", "commitments", "mobility", "target", "months", "priority", "purchase"]
     value: Money

@@ -65,7 +65,14 @@ export type ChatMessage = {
   facts?: Facts;
   scenarios?: Scenario[];
   warnings?: string[];
-  alternatives?: {id:string;name:string;monthlyRequired:number;planShortfall:number;condition:string;detail:string}[];
+  alternatives?: {
+    id: string;
+    name: string;
+    monthlyRequired: number;
+    planShortfall: number;
+    condition: string;
+    detail: string;
+  }[];
   provider?: string;
 };
 export class ApiError extends Error {
@@ -94,11 +101,9 @@ export async function api<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
-    const result = await response
-      .json()
-      .catch(() => ({
-        detail: "The backend returned an unreadable response.",
-      }));
+    const result = await response.json().catch(() => ({
+      detail: "The backend returned an unreadable response.",
+    }));
     if (!response.ok)
       throw new ApiError(
         typeof result.detail === "string"

@@ -1,4 +1,4 @@
-﻿import json
+import json
 import re
 import httpx
 from pydantic import ValidationError
@@ -19,8 +19,10 @@ For explain-only questions, return no scenarios. For ambiguity, ask one useful c
 For a user asking for more savings without a funding source, ask whether this is extra income or an expense reduction.
 If a requested goal does not exist, ask the user to create it in My goals before simulating it.
 Use up to three proposals only when requested; never manufacture money or increase existing savings.
-Allowed changes use absolute final values (not deltas). income/living/commitments/mobility use goal_id=null.
-target/months/priority/purchase use an existing goal_id. purchase is a one-time deduction from that goal's pot.
+Changes have operation set/add/subtract. For a relative request such as income rises by an amount, use add
+with that amount; never calculate the resulting balance yourself. set means a user-specified final value.
+income/living/commitments/mobility use goal_id=null.
+target/months/priority/purchase use an existing goal_id. purchase always uses operation=set and value=the withdrawal amount. purchase is a one-time deduction from that goal's pot.
 Do not propose changes to multiple unrelated goals without explaining the trade-off.
 If the user specifies a deadline constraint, put its goal_id and maximum months in constraints.
 A hard deadline or a maximum extension applies to ALL proposed scenarios. Ask if it is ambiguous.
