@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.tools/
+tmp/
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+
+.venv/
+__pycache__/
+.pytest_cache/
+backend/data/*
+!backend/data/.gitkeep
+*.pyc
