@@ -65,6 +65,7 @@ export type ChatMessage = {
   facts?: Facts;
   scenarios?: Scenario[];
   warnings?: string[];
+  alternatives?: {id:string;name:string;monthlyRequired:number;planShortfall:number;condition:string;detail:string}[];
   provider?: string;
 };
 export class ApiError extends Error {

@@ -1,4 +1,4 @@
-﻿import time
+import time
 import threading
 from collections import defaultdict, deque
 from fastapi import Depends, HTTPException
@@ -32,8 +32,16 @@ def register_chat(app, db, workspace):
     def messages(ws=Depends(workspace), session: Session = Depends(db)):
         rows = session.scalars(select(Message).where(Message.workspace_id == ws.id)
                                .order_by(Message.created_at.desc(), Message.id.desc()).limit(40)).all()
-        return [{"id": r.id, "role": r.role, "content": r.content, "version": r.version,
-                 "createdAt": r.created_at, **r.payload} for r in reversed(rows)]
+        result = []
+        for r in reversed(rows):
+            payload = dict(r.payload)
+            if "scenarios" in payload:
+                from .scenarios import scenario_view
+                payload["scenarios"] = [scenario_view(row) for item in payload["scenarios"]
+                    if (row := session.get(Scenario, item["id"])) is not None and row.workspace_id == ws.id]
+            result.append({"id": r.id, "role": r.role, "content": r.content, "version": r.version,
+                           "createdAt": r.created_at, **payload})
+        return result
 
     @app.post("/api/chat")
     async def chat(body: ChatRequest, ws=Depends(workspace), session: Session = Depends(db)):
@@ -50,8 +58,10 @@ def register_chat(app, db, workspace):
                                  .order_by(Message.created_at.desc(), Message.id.desc()).limit(12)).all()
         previous = session.scalar(select(Snapshot).where(Snapshot.workspace_id == ws.id, Snapshot.version < ws.version)
                                   .order_by(Snapshot.version.desc()).limit(1))
+        from .marketplace import alternatives
+        options = alternatives(plan, body.goal_id) if body.mode == "smartmatch" else []
         context = {"plan": plan.model_dump(), "verified": facts, "goal_id": body.goal_id, "mode": body.mode,
-                   "question": body.message, "history": [{"role": r.role, "text": r.content, "plan_version": r.version}
+                   "question": body.message, "controlled_alternatives": options, "history": [{"role": r.role, "text": r.content, "plan_version": r.version}
                                                         for r in reversed(recent)],
                    "recent_change": compare(Plan.model_validate(previous.plan), plan) if previous else None}
         # Each request uses the current server plan, not client-provided financial facts.
@@ -79,7 +89,7 @@ def register_chat(app, db, workspace):
                 session.add(row)
                 session.flush()
                 proposals.append(scenario_view(row))
-        payload = {"provider": "gemini", "facts": facts, "scenarios": proposals, "warnings": warnings}
+        payload = {"provider": "gemini", "facts": facts, "scenarios": proposals, "warnings": warnings, "alternatives": options}
         user = Message(workspace_id=ws.id, role="user", content=body.message, version=ws.version)
         assistant = Message(workspace_id=ws.id, role="assistant", content=text, version=ws.version, payload=payload)
         session.add_all([user, assistant])

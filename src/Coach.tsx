@@ -513,6 +513,7 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
                   </div>
                 </div>
               )}
+              {!!m.alternatives?.length && <div className="coach-comparison"><span className="eyebrow">CONTROLLED CATALOGUE · SAMPLE PRICES</span>{m.alternatives.map(option=><div className="data-row" key={option.id}><span>{option.name}<small style={{display:"block"}}>{option.condition} · plan gap {money(option.planShortfall)}</small></span><strong>{money(option.monthlyRequired)} / month</strong></div>)}<p className="muted">Computed using the same Python engine. Choose an alternative from the SmartMatch page after checking its requirements.</p></div>}
               {m.warnings?.map((warning, i) => (
                 <div className="notice" key={i}>
                   A proposal was withheld: {warning}
