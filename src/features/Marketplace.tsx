@@ -1,4 +1,6 @@
-﻿import { useState } from "react";
+import { usePlanFacts } from "../FinancialContext";
+import { CoachButton } from "../Coach";
+import { useState } from "react";
 import { ShoppingBag, ArrowRight, ShieldCheck } from "lucide-react";
 import { allocation, futureCost, required, summary } from "../engine";
 import { money, type Category } from "../types";
@@ -155,6 +157,7 @@ export default function Marketplace({
   notify,
   navigate,
 }: FeatureProps) {
+  const verifiedFacts = usePlanFacts(plan);
   const [id, setId] = useState(plan.goals[0]?.id ?? ""),
     [condition, setCondition] = useState("Any"),
     [limit, setLimit] = useState(1000000);
@@ -168,7 +171,7 @@ export default function Marketplace({
         (condition === "Any" || p.condition === condition),
     )
     .sort((a, b) => a.price + a.extras - (b.price + b.extras));
-  const base = summary(plan);
+  const base = verifiedFacts.summary;
   return (
     <>
       <SectionTitle
@@ -224,6 +227,15 @@ export default function Marketplace({
           </div>
         </div>
       </Panel>
+      <div className="coach-entry">
+        <CoachButton
+          goalId={id}
+          mode="smartmatch"
+          question="Help me compare financially suitable alternatives for this goal."
+          label="Help me compare"
+        />
+        <p>Discuss your requirements before choosing an alternative.</p>
+      </div>
       <div className="three-col" style={{ marginTop: 24 }}>
         {matches.map((p) => {
           const alt = { ...goal, target: p.price, extras: p.extras };

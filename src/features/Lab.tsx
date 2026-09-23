@@ -1,3 +1,5 @@
+import { usePlanFacts } from "../FinancialContext";
+import { CoachButton } from "../Coach";
 import { useState } from "react";
 import { ArrowRight, RotateCcw, FlaskConical } from "lucide-react";
 import { allocation, capacity, dateIn, summary } from "../engine";
@@ -10,6 +12,7 @@ import {
   type FeatureProps,
 } from "../ui";
 export default function Lab({ plan, update, notify, navigate }: FeatureProps) {
+  const verifiedFacts = usePlanFacts(plan);
   const [id, setId] = useState(plan.goals[0]?.id ?? "");
   const [income, setIncome] = useState(0),
     [expense, setExpense] = useState(0),
@@ -35,7 +38,7 @@ export default function Lab({ plan, update, notify, navigate }: FeatureProps) {
     },
     goals: plan.goals.map((x) => (x.id === id ? g : x)),
   };
-  const before = summary(plan),
+  const before = verifiedFacts.summary,
     after = summary(candidate),
     r = allocation(candidate).find((x) => x.goal.id === id)!;
   const reset = () => {
@@ -59,6 +62,17 @@ export default function Lab({ plan, update, notify, navigate }: FeatureProps) {
           </button>
         }
       />
+      <div className="coach-entry">
+        <CoachButton
+          goalId={id}
+          question="I want to explore a change to this goal."
+          label="Describe a scenario"
+        />
+        <p>
+          Tell the coach what you want to change, then review a calculated
+          preview.
+        </p>
+      </div>
       <div className="two-col">
         <Panel>
           <span className="eyebrow">

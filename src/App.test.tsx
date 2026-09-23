@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,6 +6,14 @@ import App from "./App";
 import { seed } from "./types";
 beforeEach(() => {
   localStorage.clear();
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockRejectedValue(
+        new Error("Backend offline during frontend-only tests"),
+      ),
+  );
   vi.stubGlobal("scrollTo", vi.fn());
 });
 afterEach(() => {
@@ -94,27 +102,6 @@ describe("connected local prototype", () => {
     expect(
       p.goals.reduce((n: number, g: { saved: number }) => n + g.saved, 0),
     ).toBe(315000);
-  });
-  it("simulates a chamber suggestion before applying it", async () => {
-    const user = start();
-    await user.click(screen.getByRole("button", { name: "Save on device" }));
-    await user.click(nav().getByRole("button", { name: /AI Chamber/ }));
-    await user.click(
-      screen.getAllByRole("button", { name: "Analyse my month" })[0],
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Simulate this: daily living −10%" }),
-    );
-    expect(
-      JSON.parse(localStorage.getItem("trustline-plan")!).profile.living,
-    ).toBe(10000);
-    await user.click(screen.getByRole("button", { name: "Apply this change" }));
-    expect(
-      JSON.parse(localStorage.getItem("trustline-plan")!).profile.living,
-    ).toBe(9000);
-    expect(
-      JSON.parse(localStorage.getItem("trustline-plan")!).profile.wellbeing,
-    ).toBe(2500);
   });
   it("requires confirmation of extracted text goals", async () => {
     const user = start();

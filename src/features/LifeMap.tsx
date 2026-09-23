@@ -1,15 +1,16 @@
-﻿import { AlertTriangle, Flag } from "lucide-react";
+import { usePlanFacts } from "../FinancialContext";
+import { CoachButton } from "../Coach";
+import { AlertTriangle, Flag } from "lucide-react";
 import { allocation, dateIn, progress, summary } from "../engine";
 import { money } from "../types";
 import { Empty, Panel, SectionTitle, type FeatureProps } from "../ui";
 export default function LifeMap({ plan, navigate }: FeatureProps) {
-  const rows = allocation(plan),
-    s = summary(plan),
-    max = Math.max(
-      12,
-      ...rows.map((r) => Math.min(r.eta ?? r.goal.months, r.goal.months * 2)),
-      ...rows.map((r) => r.goal.months),
-    );
+  const { summary: s, allocations: rows } = usePlanFacts(plan);
+  const max = Math.max(
+    12,
+    ...rows.map((r) => Math.min(r.eta ?? r.goal.months, r.goal.months * 2)),
+    ...rows.map((r) => r.goal.months),
+  );
   if (!rows.length) return <Empty action={() => navigate("goals:new")} />;
   return (
     <>
@@ -43,6 +44,10 @@ export default function LifeMap({ plan, navigate }: FeatureProps) {
         <SectionTitle
           title="From here to what's next"
           description="Priority-based contributions · editable price-change assumptions"
+        />
+        <CoachButton
+          question="Explain the conflicts in my Life Map and which priorities cause them."
+          label="Explain this conflict"
         />
         <div className="life-legend">
           <span>▰ Projected funding period</span>

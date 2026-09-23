@@ -1,4 +1,6 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { usePlanFacts } from "../FinancialContext";
+import { CoachButton } from "../Coach";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -24,6 +26,9 @@ export default function Goals({
   navigate,
   create = false,
 }: FeatureProps & { create?: boolean }) {
+  const facts = usePlanFacts(plan);
+  const forGoal = (g: Goal) =>
+    facts.allocations.find((r) => r.goal.id === g.id)!;
   const [editing, setEditing] = useState<Goal | null>(null),
     [deleting, setDeleting] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -141,24 +146,31 @@ export default function Goals({
                   <span>saved so far</span>
                 </div>
                 <div className="progress-track">
-                  <span style={{ width: progress(g) + "%" }} />
+                  <span style={{ width: forGoal(g).progress + "%" }} />
                 </div>
                 <div className="goal-footer">
-                  <span>{Math.round(progress(g))}% funded</span>
+                  <span>{Math.round(forGoal(g).progress)}% funded</span>
                   <span>Target: {dateIn(g.months)}</span>
                 </div>
                 <div className="data-row">
                   <span>Future planning target</span>
-                  <strong>{money(futureCost(g))}</strong>
+                  <strong>{money(forGoal(g).futureCost)}</strong>
                 </div>
                 <div className="data-row">
                   <span>Monthly requirement</span>
-                  <strong>{money(required(g))}</strong>
+                  <strong>{money(forGoal(g).need)}</strong>
                 </div>
                 <p className="muted">
                   {g.annualRate}% annual price change · {money(g.extras)}{" "}
                   ownership allowance · {g.months} months
                 </p>
+                <CoachButton
+                  goalId={g.id}
+                  question={
+                    "Help me plan this goal and explain its funding gap."
+                  }
+                  label="Help me plan this goal"
+                />
                 <div className="goal-detail-actions">
                   <button
                     className="text-button"

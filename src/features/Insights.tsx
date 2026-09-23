@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { usePlanFacts } from "../FinancialContext";
+import { useState } from "react";
 import { Download, Printer, Sparkles } from "lucide-react";
 import {
   allocation,
@@ -18,14 +19,15 @@ import {
   type FeatureProps,
 } from "../ui";
 export default function Insights({ plan, navigate }: FeatureProps) {
+  const verifiedFacts = usePlanFacts(plan);
   const [tab, setTab] = useState("Future twin"),
     [id, setId] = useState(plan.goals[0]?.id ?? ""),
     [extra, setExtra] = useState(500),
     [purchase, setPurchase] = useState(5000);
   const goal = plan.goals.find((g) => g.id === id);
   if (!goal) return <Empty action={() => navigate("goals:new")} />;
-  const row = allocation(plan).find((r) => r.goal.id === id)!,
-    s = summary(plan),
+  const row = verifiedFacts.allocations.find((r) => r.goal.id === id)!,
+    s = verifiedFacts.summary,
     faster = completion(goal, row.amount + Math.max(0, extra)),
     afterPurchase = completion(
       { ...goal, saved: Math.max(0, goal.saved - Math.max(0, purchase)) },

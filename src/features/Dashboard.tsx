@@ -1,4 +1,5 @@
-﻿import {
+import { usePlanFacts } from "../FinancialContext";
+import {
   ArrowRight,
   ArrowUpRight,
   Plus,
@@ -13,8 +14,7 @@ import { allocation, dateIn, progress, summary } from "../engine";
 import { money } from "../types";
 import { GoalIcon, Panel, type FeatureProps } from "../ui";
 export default function Dashboard({ plan, navigate }: FeatureProps) {
-  const s = summary(plan),
-    rows = allocation(plan);
+  const { summary: s, allocations: rows } = usePlanFacts(plan);
   return (
     <>
       <div className="welcome">
