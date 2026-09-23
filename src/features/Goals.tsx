@@ -1,19 +1,369 @@
-﻿import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X, ShieldCheck } from 'lucide-react';
-import { dateIn, futureCost, progress, required } from '../engine';
-import { money, type Category, type Goal } from '../types';
-import { Empty, GoalIcon, NumberField, SectionTitle, type FeatureProps } from '../ui';
-export default function Goals({plan,update,notify,navigate,create=false}:FeatureProps&{create?:boolean}) {
- const [editing,setEditing]=useState<Goal|null>(null),[deleting,setDeleting]=useState<string|null>(null);
- const dialogRef=useRef<HTMLDivElement>(null);
- const newGoal=()=>setEditing({id:crypto.randomUUID(),name:'',category:'Travel',target:100000,saved:0,months:12,priority:Math.min(30,plan.goals.length+1),annualRate:3,extras:0});
- useEffect(()=>{if(create){newGoal();navigate('goals')}},[create]);
- useEffect(()=>{if(!editing)return;const before=document.activeElement as HTMLElement;dialogRef.current?.querySelector('input')?.focus();const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setEditing(null);if(e.key==='Tab'){const items=dialogRef.current?.querySelectorAll<HTMLElement>('button,input,select');if(!items?.length)return;const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};document.addEventListener('keydown',key);return()=>{document.removeEventListener('keydown',key);before?.focus()}},[!!editing]);
- const field=(key:keyof Goal,v:string|number)=>setEditing(g=>g?{...g,[key]:v}:g);
- const reorder=(id:string,dir:number)=>{const sorted=[...plan.goals].sort((a,b)=>a.priority-b.priority);const i=sorted.findIndex(g=>g.id===id);if(i+dir<0||i+dir>=sorted.length)return;[sorted[i],sorted[i+dir]]=[sorted[i+dir],sorted[i]];update({...plan,goals:sorted.map((g,j)=>({...g,priority:j+1}))});notify('Priorities updated. Your allocation and Life Map have been recalculated.')};
- return <><SectionTitle eyebrow="DREAM IT. MAKE ROOM FOR IT." title="My goals" description="You decide what matters most. Your plan follows your priorities." action={<button className="primary" onClick={newGoal} disabled={plan.goals.length>=30}><Plus size={16}/> New goal</button>}/>
- <div className="notice green"><ShieldCheck size={18}/><span>Priority 1 receives savings first. Move goals up or down to explore the trade-offs. Goal savings are separate pots; your protected monthly reserve is never allocated.</span></div>
- {!plan.goals.length?<Empty action={newGoal}/>:<div className="three-col">{[...plan.goals].sort((a,b)=>a.priority-b.priority).map((g,i)=><article className={'goal-card '+g.category.toLowerCase()} key={g.id}><div className="goal-card-top"><span className="goal-icon"><GoalIcon category={g.category}/></span><span className="pill success">Priority {g.priority}</span></div><span className="eyebrow">{g.category}</span><h3>{g.name}</h3><div className="goal-savings"><strong>{money(g.saved)}</strong><span>saved so far</span></div><div className="progress-track"><span style={{width:progress(g)+'%'}}/></div><div className="goal-footer"><span>{Math.round(progress(g))}% funded</span><span>Target: {dateIn(g.months)}</span></div><div className="data-row"><span>Future planning target</span><strong>{money(futureCost(g))}</strong></div><div className="data-row"><span>Monthly requirement</span><strong>{money(required(g))}</strong></div><p className="muted">{g.annualRate}% annual price change · {money(g.extras)} ownership allowance · {g.months} months</p><div className="goal-detail-actions"><button className="text-button" onClick={()=>setEditing({...g})}><Pencil size={13}/> Edit</button><button className="icon-button" aria-label={'Delete '+g.name} onClick={()=>setDeleting(g.id)}><Trash2 size={14}/></button><div className="priority-control"><button className="icon-button" disabled={i===0} aria-label={'Raise priority of '+g.name} onClick={()=>reorder(g.id,-1)}><ArrowUp size={15}/></button><button className="icon-button" disabled={i===plan.goals.length-1} aria-label={'Lower priority of '+g.name} onClick={()=>reorder(g.id,1)}><ArrowDown size={15}/></button></div></div>{deleting===g.id&&<div className="notice"><span>Remove this goal and its saved amount from the plan?<div className="inline-actions"><button className="text-button danger" onClick={()=>{update({...plan,goals:plan.goals.filter(x=>x.id!==g.id).sort((a,b)=>a.priority-b.priority).map((x,j)=>({...x,priority:j+1}))});setDeleting(null);notify('Goal removed from this plan.')}}>Remove goal</button><button className="text-button" onClick={()=>setDeleting(null)}>Keep goal</button></div></span></div>}</article>)}</div>}
- {editing&&<div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)setEditing(null)}}><div className="modal" role="dialog" aria-modal="true" aria-labelledby="goal-title" ref={dialogRef}><div className="modal-header"><div><span className="eyebrow">THE NEXT CHAPTER</span><h2 id="goal-title">{plan.goals.some(g=>g.id===editing.id)?'A little change of plan':'What are you dreaming of?'}</h2></div><button className="icon-button" aria-label="Close goal form" onClick={()=>setEditing(null)}><X/></button></div><form onSubmit={e=>{e.preventDefault();const g={...editing,name:editing.name.trim()};if(!g.name){notify('Give your goal a name.');return}update({...plan,goals:plan.goals.some(x=>x.id===g.id)?plan.goals.map(x=>x.id===g.id?g:x):[...plan.goals,g]});setEditing(null);notify('Goal saved. Your whole plan has been recalculated.')}}><div className="form-grid"><label className="field span-full"><span>Give your goal a name</span><input required maxLength={80} placeholder="A home to call my own" value={editing.name} onChange={e=>field('name',e.target.value)}/></label><label className="field"><span>Category</span><select value={editing.category} onChange={e=>field('category',e.target.value as Category)}>{['Travel','Vehicle','Education','Home','Technology','Other'].map(c=><option key={c}>{c}</option>)}</select></label><NumberField label="Target amount (Rs)" min={1} value={editing.target} onChange={v=>field('target',v)}/><NumberField label="Already saved for this goal (Rs)" value={editing.saved} onChange={v=>field('saved',v)}/><NumberField label="Months from today" min={1} max={600} value={editing.months} onChange={v=>field('months',v)}/><NumberField label="Annual price change assumption (%)" max={30} step={0.1} value={editing.annualRate} onChange={v=>field('annualRate',v)} hint="An editable scenario, not a prediction."/><NumberField label="True-cost allowance (Rs)" value={editing.extras} onChange={v=>field('extras',v)} hint="One total allowance for insurance, books, transport or other ownership costs."/></div><div className="notice green">At these assumptions: {money(required({...editing,months:Math.max(1,editing.months)}))} per month to reach a planning target of {money(futureCost(editing))}.</div><div className="form-actions"><button type="button" className="secondary" onClick={()=>setEditing(null)}>Cancel</button><button className="primary" type="submit">Save my goal</button></div></form></div></div>}
- </>;
+﻿import { useEffect, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+  ShieldCheck,
+} from "lucide-react";
+import { dateIn, futureCost, progress, required } from "../engine";
+import { money, type Category, type Goal } from "../types";
+import {
+  Empty,
+  GoalIcon,
+  NumberField,
+  SectionTitle,
+  type FeatureProps,
+} from "../ui";
+export default function Goals({
+  plan,
+  update,
+  notify,
+  navigate,
+  create = false,
+}: FeatureProps & { create?: boolean }) {
+  const [editing, setEditing] = useState<Goal | null>(null),
+    [deleting, setDeleting] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const newGoal = () => {
+    if (plan.goals.length >= 30) {
+      notify("You can keep up to 30 goals in this demo.");
+      return;
+    }
+    setEditing({
+      id: crypto.randomUUID(),
+      name: "",
+      category: "Travel",
+      target: 100000,
+      saved: 0,
+      months: 12,
+      priority: Math.min(30, plan.goals.length + 1),
+      annualRate: 3,
+      extras: 0,
+    });
+  };
+  useEffect(() => {
+    if (create) {
+      newGoal();
+      navigate("goals");
+    }
+  }, [create]);
+  useEffect(() => {
+    if (!editing) return;
+    const before = document.activeElement as HTMLElement;
+    dialogRef.current?.querySelector("input")?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setEditing(null);
+      if (e.key === "Tab") {
+        const items = dialogRef.current?.querySelectorAll<HTMLElement>(
+          "button,input,select",
+        );
+        if (!items?.length) return;
+        const first = items[0],
+          last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("keydown", key);
+      before?.focus();
+    };
+  }, [!!editing]);
+  const field = (key: keyof Goal, v: string | number) =>
+    setEditing((g) => (g ? { ...g, [key]: v } : g));
+  const reorder = (id: string, dir: number) => {
+    const sorted = [...plan.goals].sort((a, b) => a.priority - b.priority);
+    const i = sorted.findIndex((g) => g.id === id);
+    if (i + dir < 0 || i + dir >= sorted.length) return;
+    [sorted[i], sorted[i + dir]] = [sorted[i + dir], sorted[i]];
+    update({
+      ...plan,
+      goals: sorted.map((g, j) => ({ ...g, priority: j + 1 })),
+    });
+    notify(
+      "Priorities updated. Your allocation and Life Map have been recalculated.",
+    );
+  };
+  return (
+    <>
+      <SectionTitle
+        eyebrow="DREAM IT. MAKE ROOM FOR IT."
+        title="My goals"
+        description="You decide what matters most. Your plan follows your priorities."
+        action={
+          <button
+            className="primary"
+            onClick={newGoal}
+            disabled={plan.goals.length >= 30}
+          >
+            <Plus size={16} /> New goal
+          </button>
+        }
+      />
+      <div className="notice green">
+        <ShieldCheck size={18} />
+        <span>
+          Priority 1 receives savings first. Move goals up or down to explore
+          the trade-offs. Goal savings are separate pots; your protected monthly
+          reserve is never allocated.
+        </span>
+      </div>
+      {!plan.goals.length ? (
+        <Empty action={newGoal} />
+      ) : (
+        <div className="three-col">
+          {[...plan.goals]
+            .sort((a, b) => a.priority - b.priority)
+            .map((g, i) => (
+              <article
+                className={"goal-card " + g.category.toLowerCase()}
+                key={g.id}
+              >
+                <div className="goal-card-top">
+                  <span className="goal-icon">
+                    <GoalIcon category={g.category} />
+                  </span>
+                  <span className="pill success">Priority {g.priority}</span>
+                </div>
+                <span className="eyebrow">{g.category}</span>
+                <h3>{g.name}</h3>
+                <div className="goal-savings">
+                  <strong>{money(g.saved)}</strong>
+                  <span>saved so far</span>
+                </div>
+                <div className="progress-track">
+                  <span style={{ width: progress(g) + "%" }} />
+                </div>
+                <div className="goal-footer">
+                  <span>{Math.round(progress(g))}% funded</span>
+                  <span>Target: {dateIn(g.months)}</span>
+                </div>
+                <div className="data-row">
+                  <span>Future planning target</span>
+                  <strong>{money(futureCost(g))}</strong>
+                </div>
+                <div className="data-row">
+                  <span>Monthly requirement</span>
+                  <strong>{money(required(g))}</strong>
+                </div>
+                <p className="muted">
+                  {g.annualRate}% annual price change · {money(g.extras)}{" "}
+                  ownership allowance · {g.months} months
+                </p>
+                <div className="goal-detail-actions">
+                  <button
+                    className="text-button"
+                    onClick={() => setEditing({ ...g })}
+                  >
+                    <Pencil size={13} /> Edit
+                  </button>
+                  <button
+                    className="icon-button"
+                    aria-label={"Delete " + g.name}
+                    onClick={() => setDeleting(g.id)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                  <div className="priority-control">
+                    <button
+                      className="icon-button"
+                      disabled={i === 0}
+                      aria-label={"Raise priority of " + g.name}
+                      onClick={() => reorder(g.id, -1)}
+                    >
+                      <ArrowUp size={15} />
+                    </button>
+                    <button
+                      className="icon-button"
+                      disabled={i === plan.goals.length - 1}
+                      aria-label={"Lower priority of " + g.name}
+                      onClick={() => reorder(g.id, 1)}
+                    >
+                      <ArrowDown size={15} />
+                    </button>
+                  </div>
+                </div>
+                {deleting === g.id && (
+                  <div className="notice">
+                    <span>
+                      Remove this goal and its saved amount from the plan?
+                      <div className="inline-actions">
+                        <button
+                          className="text-button danger"
+                          onClick={() => {
+                            update({
+                              ...plan,
+                              goals: plan.goals
+                                .filter((x) => x.id !== g.id)
+                                .sort((a, b) => a.priority - b.priority)
+                                .map((x, j) => ({ ...x, priority: j + 1 })),
+                            });
+                            setDeleting(null);
+                            notify("Goal removed from this plan.");
+                          }}
+                        >
+                          Remove goal
+                        </button>
+                        <button
+                          className="text-button"
+                          onClick={() => setDeleting(null)}
+                        >
+                          Keep goal
+                        </button>
+                      </div>
+                    </span>
+                  </div>
+                )}
+              </article>
+            ))}
+        </div>
+      )}
+      {editing && (
+        <div
+          className="modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditing(null);
+          }}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="goal-title"
+            ref={dialogRef}
+          >
+            <div className="modal-header">
+              <div>
+                <span className="eyebrow">THE NEXT CHAPTER</span>
+                <h2 id="goal-title">
+                  {plan.goals.some((g) => g.id === editing.id)
+                    ? "A little change of plan"
+                    : "What are you dreaming of?"}
+                </h2>
+              </div>
+              <button
+                className="icon-button"
+                aria-label="Close goal form"
+                onClick={() => setEditing(null)}
+              >
+                <X />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const g = { ...editing, name: editing.name.trim() };
+                if (!g.name) {
+                  notify("Give your goal a name.");
+                  return;
+                }
+                update({
+                  ...plan,
+                  goals: plan.goals.some((x) => x.id === g.id)
+                    ? plan.goals.map((x) => (x.id === g.id ? g : x))
+                    : [...plan.goals, g],
+                });
+                setEditing(null);
+                notify("Goal saved. Your whole plan has been recalculated.");
+              }}
+            >
+              <div className="form-grid">
+                <label className="field span-full">
+                  <span>Give your goal a name</span>
+                  <input
+                    required
+                    maxLength={80}
+                    placeholder="A home to call my own"
+                    value={editing.name}
+                    onChange={(e) => field("name", e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span>Category</span>
+                  <select
+                    value={editing.category}
+                    onChange={(e) =>
+                      field("category", e.target.value as Category)
+                    }
+                  >
+                    {[
+                      "Travel",
+                      "Vehicle",
+                      "Education",
+                      "Home",
+                      "Technology",
+                      "Other",
+                    ].map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <NumberField
+                  label="Target amount (Rs)"
+                  min={1}
+                  value={editing.target}
+                  onChange={(v) => field("target", v)}
+                />
+                <NumberField
+                  label="Already saved for this goal (Rs)"
+                  value={editing.saved}
+                  onChange={(v) => field("saved", v)}
+                />
+                <NumberField
+                  label="Months from today"
+                  min={1}
+                  max={600}
+                  value={editing.months}
+                  onChange={(v) => field("months", v)}
+                />
+                <NumberField
+                  label="Annual price change assumption (%)"
+                  max={30}
+                  step={0.1}
+                  value={editing.annualRate}
+                  onChange={(v) => field("annualRate", v)}
+                  hint="An editable scenario, not a prediction."
+                />
+                <NumberField
+                  label="True-cost allowance (Rs)"
+                  value={editing.extras}
+                  onChange={(v) => field("extras", v)}
+                  hint="One total allowance for insurance, books, transport or other ownership costs."
+                />
+              </div>
+              <div className="notice green">
+                At these assumptions:{" "}
+                {money(
+                  required({ ...editing, months: Math.max(1, editing.months) }),
+                )}{" "}
+                per month to reach a planning target of{" "}
+                {money(futureCost(editing))}.
+              </div>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => setEditing(null)}
+                >
+                  Cancel
+                </button>
+                <button className="primary" type="submit">
+                  Save my goal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
