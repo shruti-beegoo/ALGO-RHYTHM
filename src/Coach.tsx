@@ -20,7 +20,7 @@ import { api, type ChatMessage, type Scenario, type ServerPlan } from "./api";
 import type { WorkspaceConnection } from "./useWorkspace";
 import { money, type Plan } from "./types";
 import { dateIn } from "./engine";
-type Mode = "coach" | "chamber" | "smartmatch";
+type Mode = "general" | "coach" | "chamber" | "smartmatch";
 type CoachState = {
   open: (goalId?: string, question?: string, mode?: Mode) => void;
   close: () => void;
@@ -60,7 +60,7 @@ export function CoachProvider({
   const [visible, setVisible] = useState(false),
     [goalId, setGoalId] = useState(""),
     [draft, setDraft] = useState(""),
-    [mode, setMode] = useState<Mode>("coach");
+    [mode, setMode] = useState<Mode>("general");
   const [messages, setMessages] = useState<ChatMessage[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -82,7 +82,11 @@ export function CoachProvider({
   useEffect(() => {
     if (goalId && !plan.goals.some((g) => g.id === goalId)) setGoalId("");
   }, [plan.goals, goalId]);
-  const open = (id = "", question = "", nextMode: Mode = "coach") => {
+  useEffect(() => {
+    setConsent(false);
+    setError("");
+  }, [mode]);
+  const open = (id = "", question = "", nextMode: Mode = "general") => {
     setGoalId(id);
     setDraft(question);
     setMode(nextMode);
@@ -107,6 +111,7 @@ export function CoachProvider({
       role: "user",
       content: question,
       version,
+      mode,
     };
     setMessages((m) => [...m, user]);
     setDraft("");
@@ -114,7 +119,7 @@ export function CoachProvider({
       const reply = await api<ChatMessage>("/chat", connection.token, {
         message: question,
         version,
-        goal_id: goalId || null,
+        goal_id: mode === "general" ? null : goalId || null,
         mode,
         consent,
       });
@@ -206,7 +211,7 @@ export function CoachButton({
   goalId,
   question,
   label = "Ask Trustline",
-  mode = "coach",
+  mode,
 }: {
   goalId?: string;
   question?: string;
@@ -217,7 +222,13 @@ export function CoachButton({
   return (
     <button
       className="coach-trigger"
-      onClick={() => coach.open(goalId, question, mode)}
+      onClick={() =>
+        coach.open(
+          goalId,
+          question,
+          mode ?? (goalId || question ? "coach" : "general"),
+        )
+      }
     >
       <MessageCircle size={15} />
       {label}
@@ -278,6 +289,19 @@ function ScenarioCard({ scenario: s }: { scenario: Scenario }) {
           ))}
         </div>
       )}
+      {s.new_goals?.map((goal, index) => (
+        <div className="coach-constraints" key={index}>
+          <strong>New goal: {goal.name}</strong>
+          <p>
+            {goal.category} ? Target {money(goal.target)} ? {goal.months} months
+            from now
+          </p>
+          <p>
+            Starts with no savings, no extras and no price-growth assumption, at
+            the lowest priority. You can edit these in My goals.
+          </p>
+        </div>
+      ))}
       <small>
         <ShieldCheck size={12} /> Your monthly reserve and wellbeing budget stay
         protected.
@@ -366,22 +390,40 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
   }, [c.messages.length, c.busy]);
   const connected = c.connection.status === "ready",
     configured = c.connection.health?.aiConfigured;
+  const sendHint = c.busy
+    ? "Waiting for Trustline to finish..."
+    : !connected
+      ? "Connect to the backend before sending a message."
+      : !configured
+        ? "Add your Gemini key and restart the backend to enable chat."
+        : !c.consent
+          ? "Tick the sharing checkbox above to enable Send."
+          : !c.draft.trim()
+            ? "Type a message, then click Send."
+            : "Press Enter to send. Shift+Enter adds a new line.";
   const prompts =
-    c.mode === "chamber"
+    c.mode === "general"
       ? [
-          "Analyse my monthly spending and explain the pressure on my goals.",
-          "Suggest recovery scenarios while preserving wellbeing and my reserve.",
+          "Explain compound interest in simple terms.",
+          "How do I build an emergency fund?",
+          "What should I check before taking a loan?",
+          "Illustrate saving Rs 1,000 monthly for 12 months, starting at zero, at 5% nominal annual interest.",
         ]
-      : c.mode === "smartmatch"
+      : c.mode === "chamber"
         ? [
-            "What should I consider when comparing alternatives for this goal?",
-            "Explain how a lower target would affect my other goals.",
+            "Analyse my monthly spending and explain the pressure on my goals.",
+            "Suggest recovery scenarios while preserving wellbeing and my reserve.",
           ]
-        : [
-            "Explain my current funding gap.",
-            "What if I reduce daily living spending by Rs 1,000 per month?",
-            "Explain what changed in my latest plan.",
-          ];
+        : c.mode === "smartmatch"
+          ? [
+              "What should I consider when comparing alternatives for this goal?",
+              "Explain how a lower target would affect my other goals.",
+            ]
+          : [
+              "Explain my current funding gap.",
+              "What if I reduce daily living spending by Rs 1,000 per month?",
+              "Explain what changed in my latest plan.",
+            ];
   return (
     <section
       className={"coach-view " + (embedded ? "embedded" : "")}
@@ -395,7 +437,9 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
           <h2>Trustline Coach</h2>
           <p>
             {configured
-              ? "Gemini · grounded in your plan"
+              ? c.mode === "general"
+                ? "Financial learning - no saved plan shared"
+                : "Gemini - grounded in your plan"
               : "Connect Gemini to start a real conversation"}
           </p>
         </div>
@@ -408,6 +452,36 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             <X />
           </button>
         )}
+      </div>
+      <div className="coach-context">
+        {c.mode !== "general" && (
+          <label className="field">
+            <span>Conversation focus</span>
+            <select
+              value={c.goalId}
+              onChange={(e) => c.setGoalId(e.target.value)}
+            >
+              <option value="">My whole plan</option>
+              {c.plan.goals.map((g) => (
+                <option value={g.id} key={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="field">
+          <span>Perspective</span>
+          <select
+            value={c.mode}
+            onChange={(e) => c.setMode(e.target.value as Mode)}
+          >
+            <option value="general">General financial questions</option>
+            <option value="coach">Planning coach</option>
+            <option value="chamber">Monthly Chamber analysis</option>
+            <option value="smartmatch">SmartMatch trade-offs</option>
+          </select>
+        </label>
       </div>
       <div className="coach-body">
         {!connected && (
@@ -443,43 +517,23 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             </span>
           </div>
         )}
-        <div className="coach-context">
-          <label className="field">
-            <span>Conversation focus</span>
-            <select
-              value={c.goalId}
-              onChange={(e) => c.setGoalId(e.target.value)}
-            >
-              <option value="">My whole plan</option>
-              {c.plan.goals.map((g) => (
-                <option value={g.id} key={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>Perspective</span>
-            <select
-              value={c.mode}
-              onChange={(e) => c.setMode(e.target.value as Mode)}
-            >
-              <option value="coach">Planning coach</option>
-              <option value="chamber">Monthly Chamber analysis</option>
-              <option value="smartmatch">SmartMatch trade-offs</option>
-            </select>
-          </label>
-        </div>
         {c.messages.length === 0 && (
           <div className="coach-intro">
             <span className="eyebrow">A CONVERSATION WITH YOUR FUTURE</span>
             <h3>Let's make your next step clearer.</h3>
             <p>
-              Ask about a goal, explore a trade-off, or describe a change.
-              Nothing in your plan changes unless you choose Apply.
+              {c.mode === "general"
+                ? "Explore budgeting, saving, borrowing, insurance and investing concepts. Your saved plan is not shared in this mode."
+                : "Ask about your plan or describe a new goal. Nothing changes unless you verify and choose Apply."}
             </p>
           </div>
         )}
+        <p className="coach-scope-note">
+          {c.mode === "general"
+            ? "For your own figures or a new goal, select Planning coach above. "
+            : "For learning without sharing your plan, select General financial questions. "}
+          Live rates, product rankings and current rules are not connected.
+        </p>
         <div className="coach-prompts">
           {prompts.map((p) => (
             <button key={p} disabled={c.busy} onClick={() => c.setDraft(p)}>
@@ -493,63 +547,97 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
           aria-live="polite"
           aria-relevant="additions text"
         >
-          {c.messages.map((m) => (
-            <article className={"coach-message " + m.role} key={m.id}>
-              <span className="eyebrow">
-                {m.role === "user" ? "YOU" : "TRUSTLINE · GEMINI"}
-                {m.role === "assistant" ? " · PLAN " + m.version : ""}
-              </span>
-              <p>{m.content}</p>
-              {m.facts && (
-                <div className="coach-facts">
-                  <span>Verified for plan {m.version}</span>
-                  <div>
-                    <strong>{money(m.facts.summary.capacity)}</strong>
-                    <small>available / month</small>
-                  </div>
-                  <div>
-                    <strong>{money(m.facts.summary.shortfall)}</strong>
-                    <small>funding gap / month</small>
-                  </div>
-                  <div>
-                    <strong>{money(m.facts.reserve)}</strong>
-                    <small>protected / month</small>
-                  </div>
-                </div>
-              )}
-              {!!m.alternatives?.length && (
-                <div className="coach-comparison">
-                  <span className="eyebrow">
-                    CONTROLLED CATALOGUE · SAMPLE PRICES
-                  </span>
-                  {m.alternatives.map((option) => (
-                    <div className="data-row" key={option.id}>
-                      <span>
-                        {option.name}
-                        <small style={{ display: "block" }}>
-                          {option.condition} · plan gap{" "}
-                          {money(option.planShortfall)}
-                        </small>
-                      </span>
-                      <strong>{money(option.monthlyRequired)} / month</strong>
+          {c.messages
+            .filter((m) => (m.mode === "general") === (c.mode === "general"))
+            .map((m) => (
+              <article className={"coach-message " + m.role} key={m.id}>
+                <span className="eyebrow">
+                  {m.role === "user" ? "YOU" : "TRUSTLINE · GEMINI"}
+                  {m.role === "assistant" && m.mode !== "general"
+                    ? " · PLAN " + m.version
+                    : ""}
+                </span>
+                <p>{m.content}</p>
+                {m.facts && (
+                  <div className="coach-facts">
+                    <span>Verified for plan {m.version}</span>
+                    <div>
+                      <strong>{money(m.facts.summary.capacity)}</strong>
+                      <small>available / month</small>
                     </div>
-                  ))}
-                  <p className="muted">
-                    Computed using the same Python engine. Choose an alternative
-                    from the SmartMatch page after checking its requirements.
-                  </p>
-                </div>
-              )}
-              {m.warnings?.map((warning, i) => (
-                <div className="notice" key={i}>
-                  A proposal was withheld: {warning}
-                </div>
-              ))}
-              {m.scenarios?.map((s) => (
-                <ScenarioCard scenario={s} key={s.id} />
-              ))}
-            </article>
-          ))}
+                    <div>
+                      <strong>{money(m.facts.summary.shortfall)}</strong>
+                      <small>funding gap / month</small>
+                    </div>
+                    <div>
+                      <strong>{money(m.facts.reserve)}</strong>
+                      <small>protected / month</small>
+                    </div>
+                  </div>
+                )}
+                {m.examples?.map((example, index) => (
+                  <div className="coach-comparison" key={index}>
+                    <strong>{example.label}</strong>
+                    <p className="muted">
+                      {example.kind === "loan"
+                        ? "Loan amount"
+                        : "Initial balance"}
+                      : {money(example.inputs.principal)} ? Nominal annual rate:{" "}
+                      {example.inputs.annual_rate}% ? {example.inputs.months}{" "}
+                      months
+                      {example.kind === "savings"
+                        ? " ? Monthly deposit: " + money(example.inputs.monthly)
+                        : ""}
+                    </p>
+                    {Object.entries(example.results).map(([label, value]) => (
+                      <div className="data-row" key={label}>
+                        <span>{label}</span>
+                        <strong>
+                          {value.toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}{" "}
+                          Rs
+                        </strong>
+                      </div>
+                    ))}
+                    <p className="muted">{example.assumption}</p>
+                  </div>
+                ))}
+                {!!m.alternatives?.length && (
+                  <div className="coach-comparison">
+                    <span className="eyebrow">
+                      CONTROLLED CATALOGUE · SAMPLE PRICES
+                    </span>
+                    {m.alternatives.map((option) => (
+                      <div className="data-row" key={option.id}>
+                        <span>
+                          {option.name}
+                          <small style={{ display: "block" }}>
+                            {option.condition} · plan gap{" "}
+                            {money(option.planShortfall)}
+                          </small>
+                        </span>
+                        <strong>{money(option.monthlyRequired)} / month</strong>
+                      </div>
+                    ))}
+                    <p className="muted">
+                      Computed using the same Python engine. Choose an
+                      alternative from the SmartMatch page after checking its
+                      requirements.
+                    </p>
+                  </div>
+                )}
+                {m.warnings?.map((warning, i) => (
+                  <div className="notice" key={i}>
+                    A proposal was withheld: {warning}
+                  </div>
+                ))}
+                {m.scenarios?.map((s) => (
+                  <ScenarioCard scenario={s} key={s.id} />
+                ))}
+              </article>
+            ))}
           {c.busy && (
             <div className="coach-thinking" role="status">
               <LoaderCircle size={16} /> Working through your plan…
@@ -562,7 +650,7 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             {c.error || historyError}
           </div>
         )}
-        {connected && (
+        {connected && c.mode !== "general" && (
           <button
             className="text-button"
             onClick={async () => {
@@ -582,7 +670,7 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             {history ? "Hide plan history" : "View plan history"}
           </button>
         )}
-        {history && (
+        {history && c.mode !== "general" && (
           <div className="coach-history">
             {history.map((h) => (
               <div className="data-row" key={h.version}>
@@ -609,8 +697,9 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             checked={c.consent}
             onChange={(e) => c.setConsent(e.target.checked)}
           />
-          Share my question, recent conversation and relevant plan figures with
-          Google Gemini. Use sample data when testing a free API tier.
+          {c.mode === "general"
+            ? "Share my question and recent general conversation with Google Gemini. My saved plan and personal planning chat stay private."
+            : "Share my question, recent planning conversation and relevant plan figures with Google Gemini. Use sample data when testing a free API tier."}
         </label>
         <div>
           <textarea
@@ -621,9 +710,23 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             value={c.draft}
             onChange={(e) => c.setDraft(e.target.value)}
             disabled={c.busy}
+            aria-describedby={
+              embedded ? "coach-send-help-page" : "coach-send-help-drawer"
+            }
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                if (connected && configured && c.consent && !c.busy)
+                  void c.send();
+              }
+            }}
           />
           <button
-            className="primary"
+            className="primary coach-send"
             type="submit"
             disabled={
               !connected ||
@@ -635,8 +738,16 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             aria-label="Send message"
           >
             <Send size={18} />
+            <span>{c.busy ? "Sending..." : c.error ? "Retry" : "Send"}</span>
           </button>
         </div>
+        <p
+          className="coach-send-help"
+          id={embedded ? "coach-send-help-page" : "coach-send-help-drawer"}
+          role="status"
+        >
+          {sendHint}
+        </p>
         <small>AI explains. Python verifies. You choose what to apply.</small>
       </form>
     </section>

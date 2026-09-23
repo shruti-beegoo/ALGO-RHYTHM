@@ -6,7 +6,7 @@ from backend.app.scenarios import candidate
 from backend.app.gemini import ground_message
 
 def chat(client, access, version=1, **kwargs):
-    return client.post("/api/chat",headers=access,json={"message":"What if I reduce living costs?","version":version,"consent":True,**kwargs})
+    return client.post("/api/chat",headers=access,json={"message":"What if I reduce living costs?","version":version,"consent":True,"mode":"coach",**kwargs})
 
 def test_create_persists_and_reads_verified_plan(client,access,plan):
     r=client.get("/api/workspace",headers=access)

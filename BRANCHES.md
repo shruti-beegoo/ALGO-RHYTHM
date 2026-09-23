@@ -1,6 +1,6 @@
 # Local feature branches
 
-The complete app with the AI backend is checked out on **integration/ai-local-demo**. The original frontend integration is preserved on **integration/local-demo**. These branches and commits are local only.
+The current broader-assistant work is on **feature/broader-financial-assistant**; the earlier complete AI integration is preserved on **integration/ai-local-demo**. The original frontend integration is preserved on **integration/local-demo**. These branches and commits are local only.
 
 Branches are stacked in this order. Each feature depends on the earlier foundation and shared engine; they are not independent forks from main. The integration branch wires all screens together, includes the dependency lockfile, and contains final test/formatting fixes.
 
@@ -50,3 +50,7 @@ The assembled current version is **integration/ai-local-demo**. The original fro
 | integration/ai-local-demo       | Final cross-feature fixes and backend/frontend validation                           |
 
 Backend features are stacked on the original integrated frontend, just like the earlier feature branches. No branch has been pushed.
+
+## Broader assistant update
+
+Current working branch: **feature/broader-financial-assistant**. Adds general financial education with separate context, Python-calculated examples, and confirmed goal creation. Includes the local provider compatibility and Send-button fixes. No push or remote PR has been made.
