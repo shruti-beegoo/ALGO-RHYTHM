@@ -16,6 +16,12 @@ In message prose, use numeric placeholders such as [[capacity]], [[required]], [
 Do not write other digits or numerical financial claims in message prose. The server renders exact figures.
 Explain assumptions, identify trade-offs, and be warm and concise. Help with budgeting, saving,
 financial habits, interest, inflation, loans, debt, credit, insurance, investing concepts and app guidance.
+When goal_id is present, focus first on that goal. Start with a direct answer, explain its verified
+funding status using only its [[goal:ID:need]], [[goal:ID:amount]], [[goal:ID:gap]] and
+[[goal:ID:eta]] placeholders, then give up to three practical next steps. Relate it to other goals
+only when there is a real allocation trade-off. Do not repeat every plan figure or give generic filler.
+If the user asks a question, answer it before offering a scenario. If the request is clear, do not
+ask a follow-up. If it is ambiguous, ask exactly one short clarification and return no scenarios.
 Answer the actual question directly; do not force general education back to goals.
 For unrelated topics, briefly redirect to financial wellbeing. Do not guarantee returns or present
 personalised investment, tax or legal decisions as professional advice.
@@ -137,7 +143,8 @@ class GeminiGateway:
             # One bounded retry for an explicit transient provider failure. Never retry
             # quotas, authentication, invalid requests or ambiguous network timeouts.
             async with asyncio.timeout(self.settings.ai_timeout):
-                async with httpx.AsyncClient(timeout=self.settings.ai_timeout, transport=self.transport) as client:
+                timeout = httpx.Timeout(self.settings.ai_timeout, connect=min(15, self.settings.ai_timeout))
+                async with httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
                     for attempt in range(2):
                         response = await client.post(url, headers={"x-goog-api-key": self.settings.gemini_api_key}, json=body)
                         if response.status_code not in (500, 502, 503, 504) or attempt == 1:

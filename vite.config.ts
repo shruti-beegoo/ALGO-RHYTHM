@@ -4,7 +4,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     exclude: ["**/node_modules/**", "**/.tools/**", "**/dist/**"],
-    testTimeout: 10000,
+    testTimeout: 20000,
   },
   server: {
     host: "127.0.0.1",

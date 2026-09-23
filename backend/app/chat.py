@@ -67,6 +67,9 @@ def register_chat(app, db, workspace):
                    "question": body.message, "controlled_alternatives": options, "history": [{"role": r.role, "text": r.content, "plan_version": r.version}
                                                         for r in reversed(recent)],
                    "recent_change": compare(Plan.model_validate(previous.plan), plan) if previous else None}
+        if body.goal_id:
+            focused = next(row for row in facts["allocations"] if row["goal"]["id"] == body.goal_id)
+            context["focused_goal"] = focused
         if general:
             # Never forward saved figures, goals, snapshots, catalogue, or personal chat.
             context = {"today": date.today().isoformat(), "mode": "general", "question": body.message,

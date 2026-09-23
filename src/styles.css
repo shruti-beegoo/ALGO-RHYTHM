@@ -3781,6 +3781,219 @@ main > .three-col + .panel {
   }
 }
 
+/* Homepage-aligned goal coach */
+.coach-overlay {
+  background: #0f393450;
+  backdrop-filter: blur(7px);
+}
+.coach-drawer {
+  width: min(620px, 100%);
+  background: linear-gradient(180deg, #faf7f2, #f4efe5);
+  border-left: 1px solid #ffffff80;
+  box-shadow: -26px 0 75px #0f39343d;
+}
+.coach-heading {
+  min-height: 92px;
+  padding: 23px 28px;
+  background: linear-gradient(135deg, #0f3934, #18564d);
+}
+.coach-heading:after {
+  content: "";
+  width: 125px;
+  height: 125px;
+  position: absolute;
+  top: -72px;
+  right: 80px;
+  border: 1px solid #ffffff1f;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.coach-heading {
+  position: relative;
+  overflow: hidden;
+}
+.coach-avatar {
+  width: 47px;
+  height: 47px;
+  border-radius: 15px;
+  color: #ffe2a2;
+  background: #ffffff17;
+  border: 1px solid #ffffff18;
+}
+.coach-heading h2 {
+  font-family: Manrope, sans-serif;
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.coach-heading p {
+  color: #c7ddd6;
+}
+.coach-view > .coach-context {
+  padding: 15px 25px;
+  background: #f4ecdd;
+  border-color: #ded4c1;
+}
+.coach-context select {
+  border-radius: 12px;
+  border-color: #d8cfbd;
+  background: #fffdf7;
+  color: #16443d;
+}
+.coach-goal-focus {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 25px;
+  background: #fffaf0;
+  border-bottom: 1px solid #e7ddca;
+}
+.coach-focus-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #744b0e;
+  background: #f3ca78;
+}
+.coach-goal-focus small,
+.coach-goal-focus strong,
+.coach-goal-focus span {
+  display: block;
+}
+.coach-goal-focus > div:nth-child(2) small {
+  color: #b46b0d;
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+}
+.coach-goal-focus > div:nth-child(2) strong {
+  margin: 3px 0;
+  color: #0f3934;
+  font-size: 11px;
+}
+.coach-goal-focus > div:nth-child(2) span {
+  color: #77837f;
+  font-size: 8px;
+}
+.focus-gap {
+  min-width: 108px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  text-align: right;
+  color: #185747;
+  background: #e6f0e8;
+}
+.focus-gap.conflict {
+  color: #a45808;
+  background: #fff0d6;
+}
+.focus-gap small {
+  font-size: 7px;
+}
+.focus-gap strong {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.coach-body {
+  background: linear-gradient(180deg, #faf7f2, #f7f3eb);
+}
+.coach-intro .eyebrow {
+  color: #d97706;
+}
+.coach-prompts button {
+  border-color: #0f39341c;
+  border-radius: 15px;
+  color: #315e56;
+  background: #ffffffd9;
+  box-shadow: 0 5px 16px #153e3708;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.coach-prompts button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px #153e3712;
+}
+.coach-message {
+  border-color: #0f393417;
+  border-radius: 20px;
+  background: #ffffffdf;
+  box-shadow: 0 7px 20px #153e3709;
+}
+.coach-message.user {
+  color: #fff;
+  background: #0f3934;
+  border-color: #0f3934;
+}
+.coach-message.user > p,
+.coach-message.user > .eyebrow {
+  color: #eef7f2;
+}
+.coach-facts {
+  border-radius: 15px;
+  background: #edf3ea;
+}
+.coach-scenario {
+  border-color: #ddcfb5;
+  border-radius: 17px;
+  background: #fffaf0;
+}
+.coach-compose {
+  padding: 19px 25px 22px;
+  border-color: #dfd5c3;
+  background: #f1eadc;
+}
+.coach-compose textarea {
+  min-height: 76px;
+  border-color: #d4c9b5;
+  border-radius: 15px;
+  color: #173f39;
+  background: #fffdf8;
+  box-shadow: inset 0 1px 3px #193b3308;
+}
+.coach-compose .coach-send {
+  border-radius: 999px;
+  background: #0f3934;
+}
+.coach-thinking {
+  padding: 13px 15px;
+  border-radius: 14px;
+  color: #315f55;
+  background: #e8f0e8;
+}
+.coach-thinking svg {
+  flex: 0 0 auto;
+  animation: coach-spin 1s linear infinite;
+}
+.coach-thinking span,
+.coach-thinking small {
+  display: block;
+}
+.coach-thinking small {
+  margin-top: 4px;
+  color: #7b8b85;
+  font-size: 8px;
+}
+@keyframes coach-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .coach-goal-focus {
+    grid-template-columns: auto 1fr;
+    padding: 12px 17px;
+  }
+  .focus-gap {
+    grid-column: 1 / -1;
+    width: 100%;
+    text-align: left;
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }

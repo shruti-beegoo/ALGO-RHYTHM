@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 from backend.app.config import Settings
-from backend.app.gemini import GeminiGateway, AIUnavailable
+from backend.app.gemini import GeminiGateway, AIUnavailable, SYSTEM
 from backend.app.main import create_app
 from fastapi.testclient import TestClient
 
@@ -20,6 +20,12 @@ def test_real_gateway_request_contract():
     settings=Settings(_env_file=None,gemini_api_key="test-secret")
     result=asyncio.run(GeminiGateway(settings,httpx.MockTransport(handle)).generate({"question":"hello"}))
     assert result.scenarios==[]
+
+def test_goal_coach_timeout_and_focused_answer_contract():
+    settings = Settings(_env_file=None, gemini_api_key="test-secret")
+    assert settings.ai_timeout == 90
+    assert "When goal_id is present, focus first on that goal" in SYSTEM
+    assert "ask exactly one short clarification" in SYSTEM
 
 @pytest.mark.parametrize("status",[400,403,404,429,500])
 def test_provider_errors_do_not_leak_provider_body(status):

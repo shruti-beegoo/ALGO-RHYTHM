@@ -15,6 +15,7 @@ import {
   ArrowRight,
   History,
   LoaderCircle,
+  Target,
 } from "lucide-react";
 import { api, type ChatMessage, type Scenario, type ServerPlan } from "./api";
 import type { WorkspaceConnection } from "./useWorkspace";
@@ -116,13 +117,19 @@ export function CoachProvider({
     setMessages((m) => [...m, user]);
     setDraft("");
     try {
-      const reply = await api<ChatMessage>("/chat", connection.token, {
-        message: question,
-        version,
-        goal_id: mode === "general" ? null : goalId || null,
-        mode,
-        consent,
-      });
+      const reply = await api<ChatMessage>(
+        "/chat",
+        connection.token,
+        {
+          message: question,
+          version,
+          goal_id: mode === "general" ? null : goalId || null,
+          mode,
+          consent,
+        },
+        undefined,
+        110000,
+      );
       setMessages((m) => [...m, reply]);
     } catch (e) {
       setError((e as Error).message);
@@ -375,6 +382,7 @@ function ScenarioCard({ scenario: s }: { scenario: Scenario }) {
 export function CoachView({ embedded = false }: { embedded?: boolean }) {
   const c = useCoach(),
     bottom = useRef<HTMLDivElement>(null);
+  const [elapsed, setElapsed] = useState(0);
   const [history, setHistory] = useState<
       | {
           version: number;
@@ -388,8 +396,24 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
   useEffect(() => {
     bottom.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [c.messages.length, c.busy]);
+  useEffect(() => {
+    if (!c.busy) {
+      setElapsed(0);
+      return;
+    }
+    const started = Date.now();
+    const timer = window.setInterval(
+      () => setElapsed(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, [c.busy]);
   const connected = c.connection.status === "ready",
-    configured = c.connection.health?.aiConfigured;
+    configured = c.connection.health?.aiConfigured,
+    selectedGoal = c.plan.goals.find((goal) => goal.id === c.goalId),
+    selectedFacts = c.connection.server?.facts.allocations.find(
+      (row) => row.goal.id === c.goalId,
+    );
   const sendHint = c.busy
     ? "Waiting for Trustline to finish..."
     : !connected
@@ -402,31 +426,37 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             ? "Type a message, then click Send."
             : "Press Enter to send. Shift+Enter adds a new line.";
   const prompts =
-    c.mode === "general"
+    c.mode === "coach" && selectedGoal
       ? [
-          "Explain compound interest in simple terms.",
-          "How do I build an emergency fund?",
-          "What should I check before taking a loan?",
-          "Illustrate saving Rs 1,000 monthly for 12 months, starting at zero, at 5% nominal annual interest.",
+          `Why is ${selectedGoal.name} ${selectedFacts?.gap ? "showing a capacity conflict" : "on track"}?`,
+          `Give me practical ways to reach ${selectedGoal.name} sooner without touching my safety buffer.`,
+          `What trade-offs should I consider before changing ${selectedGoal.name}?`,
         ]
-      : c.mode === "chamber"
+      : c.mode === "general"
         ? [
-            "Analyse my monthly spending and explain the pressure on my goals.",
-            "Suggest recovery scenarios while preserving wellbeing and my reserve.",
+            "Explain compound interest in simple terms.",
+            "How do I build an emergency fund?",
+            "What should I check before taking a loan?",
+            "Illustrate saving Rs 1,000 monthly for 12 months, starting at zero, at 5% nominal annual interest.",
           ]
-        : c.mode === "smartmatch"
+        : c.mode === "chamber"
           ? [
-              "What should I consider when comparing alternatives for this goal?",
-              "Explain how a lower target would affect my other goals.",
+              "Analyse my monthly spending and explain the pressure on my goals.",
+              "Suggest recovery scenarios while preserving wellbeing and my reserve.",
             ]
-          : [
-              "Explain my current funding gap.",
-              "What if I reduce daily living spending by Rs 1,000 per month?",
-              "Explain what changed in my latest plan.",
-            ];
+          : c.mode === "smartmatch"
+            ? [
+                "What should I consider when comparing alternatives for this goal?",
+                "Explain how a lower target would affect my other goals.",
+              ]
+            : [
+                "Explain my current funding gap.",
+                "What if I reduce daily living spending by Rs 1,000 per month?",
+                "Explain what changed in my latest plan.",
+              ];
   return (
     <section
-      className={"coach-view " + (embedded ? "embedded" : "")}
+      className={`coach-view ${embedded ? "embedded" : ""} ${selectedGoal ? "goal-focused" : ""}`}
       aria-label="Trustline Coach"
     >
       <div className="coach-heading">
@@ -437,9 +467,11 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
           <h2>Trustline Coach</h2>
           <p>
             {configured
-              ? c.mode === "general"
-                ? "Financial learning - no saved plan shared"
-                : "Gemini - grounded in your plan"
+              ? selectedGoal && c.mode !== "general"
+                ? `Planning ${selectedGoal.name}`
+                : c.mode === "general"
+                  ? "Financial learning - no saved plan shared"
+                  : "Gemini - grounded in your plan"
               : "Connect Gemini to start a real conversation"}
           </p>
         </div>
@@ -483,6 +515,38 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
           </select>
         </label>
       </div>
+      {selectedGoal && c.mode !== "general" && (
+        <div className="coach-goal-focus">
+          <span className="coach-focus-icon">
+            <Target size={18} />
+          </span>
+          <div>
+            <small>FOCUSED GOAL</small>
+            <strong>{selectedGoal.name}</strong>
+            <span>
+              {selectedGoal.category} · plan priority {selectedGoal.priority}
+            </span>
+          </div>
+          {selectedFacts && (
+            <div
+              className={
+                selectedFacts.gap > 0 ? "focus-gap conflict" : "focus-gap"
+              }
+            >
+              <small>
+                {selectedFacts.gap > 0 ? "Funding gap" : "Monthly allocation"}
+              </small>
+              <strong>
+                {money(
+                  selectedFacts.gap > 0
+                    ? selectedFacts.gap
+                    : selectedFacts.amount,
+                )}
+              </strong>
+            </div>
+          )}
+        </div>
+      )}
       <div className="coach-body">
         {!connected && (
           <div className="notice">
@@ -640,7 +704,15 @@ export function CoachView({ embedded = false }: { embedded?: boolean }) {
             ))}
           {c.busy && (
             <div className="coach-thinking" role="status">
-              <LoaderCircle size={16} /> Working through your plan…
+              <LoaderCircle size={16} />
+              <span>
+                {elapsed < 12
+                  ? "Reading your question and verified plan…"
+                  : elapsed < 35
+                    ? "Working through the trade-offs…"
+                    : "Gemini is taking a little longer; your request is still active…"}
+                <small>{elapsed}s · responses can take up to 90 seconds</small>
+              </span>
             </div>
           )}
           <div ref={bottom} />

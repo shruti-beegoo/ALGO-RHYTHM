@@ -79,6 +79,14 @@ def test_consent_unknown_goal_and_old_context(client,access):
     assert chat(client,access,goal_id="another-users-goal").status_code==422
     assert chat(client,access,version=20).status_code==409
 
+def test_goal_question_sends_verified_focused_goal_context(client, access, app):
+    response = chat(client, access, goal_id="car")
+    assert response.status_code == 200
+    focused = app.state.gateway.context["focused_goal"]
+    assert focused["goal"]["id"] == "car"
+    assert focused["need"] > 0
+    assert focused["gap"] >= 0
+
 def test_conversation_history_and_current_facts(client,access,app):
     chat(client,access)
     chat(client,access,message="Explain my reserve.",mode="chamber")
