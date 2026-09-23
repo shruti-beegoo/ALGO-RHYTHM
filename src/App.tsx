@@ -35,6 +35,8 @@ import Insights from "./features/Insights";
 import Kids from "./features/Kids";
 import Capture from "./features/Capture";
 import Roadmap from "./features/Roadmap";
+import Landing from "./Landing";
+import Auth from "./Auth";
 const nav = [
   ["overview", "Overview", LayoutDashboard],
   ["goals", "My goals", Flag],
@@ -48,7 +50,7 @@ const nav = [
   ["kids", "KidsMode", Sprout],
   ["profile", "Financial profile", Settings2],
 ] as const;
-export default function App() {
+function WorkspaceApp({ onExit }: { onExit: () => void }) {
   const [plan, setPlan] = useState<Plan>(() => {
     try {
       const s = localStorage.getItem("trustline-plan");
@@ -196,6 +198,7 @@ export default function App() {
                 <strong>{current?.[1] ?? "Roadmap"}</strong>
               </div>
               <div className="topbar-right">
+                <button className="text-button" onClick={onExit}>Home</button>
                 {page !== "kids" && <CoachButton />}
                 <span className="demo-label">
                   <span className="live-dot" /> LOCAL DEMO
@@ -316,4 +319,22 @@ export default function App() {
       </FinancialProvider>
     </CoachProvider>
   );
+}
+
+export default function App() {
+  const [entry, setEntry] = useState<"home" | "auth" | "workspace">(() =>
+    sessionStorage.getItem("trustline-entry") === "workspace" ? "workspace" : "home",
+  );
+  const enter = (name = "Guest") => {
+    sessionStorage.setItem("trustline-entry", "workspace");
+    sessionStorage.setItem("trustline-display-name", name);
+    setEntry("workspace");
+  };
+  const home = () => {
+    sessionStorage.removeItem("trustline-entry");
+    setEntry("home");
+  };
+  if (entry === "home") return <Landing onLogin={() => setEntry("auth")} onGuest={() => enter()} />;
+  if (entry === "auth") return <Auth onBack={() => setEntry("home")} onEnter={enter} />;
+  return <WorkspaceApp onExit={home} />;
 }
