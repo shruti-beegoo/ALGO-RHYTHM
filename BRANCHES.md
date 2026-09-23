@@ -34,3 +34,19 @@ git diff main...integration/local-demo
 ```
 
 Switch back to the assembled app with `git switch integration/local-demo`. Do not push until you have reviewed and tested locally.
+
+## Backend and AI continuation
+
+The assembled current version is **integration/ai-local-demo**. The original frontend-only integration remains on integration/local-demo.
+
+| Local branch                    | Additional implementation                                                           |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| feature/backend-foundation      | FastAPI, Pydantic, Python financial engine, SQLAlchemy and SQLite workspaces        |
+| feature/gemini-coach-api        | Gemini gateway, structured responses, grounding, consent and conversation context   |
+| feature/verified-chat-scenarios | Confirmed interpretations, scenario checks, protected fields and version-safe apply |
+| feature/contextual-ai-chatbot   | Shared full-page/drawer coach, contextual entry points and backend workspace sync   |
+| feature/ai-smartmatch-context   | Shared catalogue and server-calculated alternative costs in chat context            |
+| feature/backend-local-setup     | One-command startup, pinned Python dependencies and API-key/database setup docs     |
+| integration/ai-local-demo       | Final cross-feature fixes and backend/frontend validation                           |
+
+Backend features are stacked on the original integrated frontend, just like the earlier feature branches. No branch has been pushed.

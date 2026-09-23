@@ -1,4 +1,4 @@
-﻿import { ArrowUpRight, CheckCircle2, Clock3 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Clock3 } from "lucide-react";
 import { Panel, SectionTitle } from "../ui";
 const future = [
   [
@@ -46,8 +46,8 @@ const future = [
     "User-confirmed relationships between goals and future income.",
   ],
   [
-    "Connected AI & goal scanner",
-    "A real model provider, screenshot OCR and PDF extraction with confirmation.",
+    "Vision goal scanner",
+    "Screenshot OCR and PDF extraction with user confirmation.",
   ],
 ];
 export default function Roadmap() {
@@ -63,7 +63,8 @@ export default function Roadmap() {
         <span>
           Available now: goal planning, priorities, Life Map, conflicts, reserve
           protection, pathways, rescue, what-if scenarios, sample SmartMatch,
-          rule-based explanations, future tools, text goal capture and KidsMode.
+          Gemini conversations and verified scenarios, future tools, text goal
+          capture and KidsMode.
         </span>
       </div>
       <div className="three-col roadmap-grid">
@@ -80,13 +81,12 @@ export default function Roadmap() {
       <Panel>
         <SectionTitle title="The prototype's boundaries" />
         <p className="muted">
-          This React + TypeScript app runs locally. Deterministic calculations
-          live in a shared, tested module. Data remains in the current browser
-          session unless you choose Save on device. There is no authentication,
-          server database, bank connection, live merchant feed or AI provider.
-          Device storage is not an encrypted vault. A production release needs
-          an authenticated backend, server-side validation and an appropriate
-          data architecture.
+          Trustline now includes a local FastAPI backend, SQLite persistence and
+          a Gemini coach. Your plan, conversation and history stay in the local
+          database; selected context is shared with Google only when you send a
+          coach message. The coach proposes changes, Python verifies them, and
+          you choose Apply. Multi-user accounts, live merchants and bank
+          connections remain future integrations.
         </p>
         <p className="muted" style={{ marginTop: 15 }}>
           Product reference: Trustline — Core Features, Side Features, Future

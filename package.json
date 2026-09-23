@@ -8,8 +8,9 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run --pool=threads --maxWorkers=1",
-    "format": "prettier --write src index.html vite.config.ts tsconfig.json package.json README.md BRANCHES.md",
-    "format:check": "prettier --check src index.html vite.config.ts tsconfig.json package.json README.md BRANCHES.md"
+    "format": "prettier --write src shared scripts index.html vite.config.ts tsconfig.json package.json README.md BRANCHES.md backend/README.md",
+    "format:check": "prettier --check src shared scripts index.html vite.config.ts tsconfig.json package.json README.md BRANCHES.md backend/README.md",
+    "dev:full": "node scripts/dev.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
