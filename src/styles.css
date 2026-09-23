@@ -2333,3 +2333,53 @@ main > .three-col + .panel {
     margin-bottom: 12px;
   }
 }
+
+.coach-compose .coach-send {
+  flex: 0 0 auto;
+  min-width: 94px;
+  min-height: 46px;
+  justify-content: center;
+}
+.coach-send-help {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 10px;
+  color: #345438;
+}
+.coach-consent {
+  font-size: 12px;
+}
+@media (max-width: 380px) {
+  .coach-compose > div {
+    flex-wrap: wrap;
+  }
+  .coach-compose textarea {
+    flex-basis: 100%;
+  }
+  .coach-compose .coach-send {
+    width: 100%;
+  }
+}
+
+.coach-scope-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #65765e;
+  margin: 8px 0 14px;
+}
+
+.coach-view > .coach-context {
+  flex-shrink: 0;
+  padding: 12px 24px;
+  background: #f5f8ef;
+  border-bottom: 1px solid #dfe7d7;
+}
+.coach-view > .coach-context .field {
+  margin-bottom: 0;
+}
+@media (max-width: 700px) {
+  .coach-view > .coach-context {
+    padding: 10px 17px;
+    gap: 8px;
+  }
+}

@@ -16,7 +16,7 @@ Open **http://127.0.0.1:5173**. This starts both services. Keep the terminal ope
 
 The project-local Node runtime and Python environment are installed on this machine. On another machine, install Node.js 22 LTS and Python 3.13, then run `npm ci` and `.\setup-backend.cmd`.
 
-The complete AI-enabled version is on **integration/ai-local-demo**. Feature work and commits remain local. Nothing has been pushed to GitHub and `main` is unchanged.
+The broader financial assistant is being tested locally on **feature/broader-financial-assistant**. The earlier integration is preserved on **integration/ai-local-demo**. Feature work and commits remain local. Nothing has been pushed to GitHub and `main` is unchanged.
 
 ## Enable the real chatbot
 
@@ -24,7 +24,7 @@ The complete AI-enabled version is on **integration/ai-local-demo**. Feature wor
 2. Add it to `backend/.env`:
    ```dotenv
    GEMINI_API_KEY=your_key_here
-   GEMINI_MODEL=gemini-3.8-flash
+   GEMINI_MODEL=gemini-3.5-flash
    ```
 3. Restart `.\start-local.cmd`.
 4. Open **AI Chamber** or **Ask Trustline**, review the sharing checkbox, then send a question.
@@ -92,3 +92,15 @@ See [BRANCHES.md](BRANCHES.md). Branches are stacked; related subfeatures share 
 Product references: the user-supplied **Trustline Core Features / Future Features / WOW Factors** and **Trustline AI, Web Technologies & FinTech Innovation Blueprint**.
 
 React, TypeScript, Vite, Lucide, FastAPI, Pydantic, SQLAlchemy, HTTPX, pytest, Vitest, Testing Library, jsdom and Prettier are open-source dependencies. Versions are captured in package-lock.json and backend/requirements.lock.txt. The Gemini integration uses Google's documented REST API; the configured model can be changed in backend/.env. Google Fonts supplies DM Sans and Manrope when online. The landscape artwork is CSS/SVG.
+
+## Broader financial assistant
+
+Ask Trustline defaults to **General financial questions**: budgeting, saving habits, borrowing, insurance, investing concepts and app guidance. This mode sends only the question and recent general chat to Gemini, excluding saved plan figures and personal planning history. Anything you type yourself is shared when you tick the checkbox. Switching perspective resets consent.
+
+Choose **Planning coach** under Perspective to use saved figures or create a goal. For example, ask ?Create a laptop goal for Rs 30,000 in 12 months.? Review the proposed details, choose **Confirm interpretation & verify**, then **Apply these changes**. Missing details trigger follow-up questions. A new goal starts with zero savings, no extras or inflation assumption and lowest priority; edit those in My goals.
+
+For an educational calculation, specify the initial amount, nominal annual rate and duration. Savings examples can also include a monthly deposit. Python computes compound growth, loan repayments and savings balances, showing the inputs and assumptions. These illustrations exclude fees, tax and inflation; they are not product quotes or guaranteed returns.
+
+Current rates, product rankings, news and current legal/tax rules are not connected to a live source. The assistant explains that limitation instead of claiming it has looked them up. This remains a development app, not professional financial advice.
+
+No new API key or database setup is needed. After backend changes, stop the terminal with Ctrl+C, run `.\start-local.cmd`, and refresh the browser.

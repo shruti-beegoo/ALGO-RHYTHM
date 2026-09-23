@@ -8,7 +8,7 @@ The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It
 2. Open `backend/.env` in VS Code. A blank local file has already been prepared. Set:
    ```dotenv
    GEMINI_API_KEY=your_key_here
-   GEMINI_MODEL=gemini-3.8-flash
+   GEMINI_MODEL=gemini-3.5-flash
    DATABASE_URL=sqlite:///backend/data/trustline.db
    ```
    Never put the key in a `VITE_` variable, frontend file, screenshot, chat message or Git commit.
@@ -19,7 +19,7 @@ The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It
 4. Open **http://127.0.0.1:5173**. The same command starts the frontend and backend. Keep that terminal open.
 5. Open AI Chamber or Ask Trustline, review the data-sharing checkbox, and send a question. Restart after changing `.env`.
 
-No database signup or installation is necessary. SQLite is provided with Python; `backend/data/trustline.db` is created automatically. It is ignored by Git. No live provider request has been tested without your key.
+No database signup or installation is necessary. SQLite is provided with Python; `backend/data/trustline.db` is created automatically. It is ignored by Git. A synthetic live provider request was verified during setup; automated tests use mocked provider responses.
 
 ## Reinstalling on another computer
 
@@ -104,3 +104,13 @@ Sending a message shares the displayed plan context with Google. Review [Gemini 
 - [API key setup](https://ai.google.dev/gemini-api/docs/api-key)
 - [FastAPI database guidance](https://fastapi.tiangolo.com/tutorial/sql-databases/)
 - Product references: the two user-supplied Trustline blueprints.
+
+## General education and goal creation
+
+`ChatRequest.mode="general"` excludes plan data, snapshots, marketplace context and personal conversation history from Gemini requests. General replies omit financial fact cards and cannot create actionable scenarios even if the provider returns them. Messages persist a mode tag; old untagged messages are treated as personal planning chat. General and personal conversations are separate in the interface.
+
+`AIOutput.examples` contains only bounded inputs for deterministic compound-interest, fixed-rate loan and regular-savings illustrations. Python returns the results and assumptions. All figures are illustrative, using stated inputs rather than live rates. Full Pydantic constraints remain enforced locally, independently of the provider schema.
+
+Personal proposals can include one `new_goals` draft (name, category, target, months). The existing scenario endpoints enforce ownership, current version, verification and explicit application. New goals have server-assigned stable IDs and zero opening savings; duplicate names and the goal-count limit are enforced. No database migration is necessary because scenario payloads are JSON.
+
+Temporary provider HTTP 500/502/503/504 responses are retried once within the original total timeout. Authentication, quota, invalid-request and network-timeout failures are not automatically retried. Persistent provider outages remain explicit errors; the draft is retained for a manual retry. General requests use a smaller response schema without planning proposals.

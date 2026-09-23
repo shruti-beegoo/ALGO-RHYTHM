@@ -85,11 +85,12 @@ beforeEach(() => {
         chatRequests++;
         return response({
           id: "reply-1",
+          mode: body.mode,
           role: "assistant",
           content: "Your plan leaves room to explore a different path.",
           version,
-          facts: facts(plan),
-          scenarios: [proposal],
+          facts: body.mode === "general" ? undefined : facts(plan),
+          scenarios: body.mode === "general" ? [] : [proposal],
           provider: "gemini",
         });
       }
@@ -162,6 +163,8 @@ describe("live coach wiring", () => {
     const user = await setup();
     await user.click(screen.getByRole("button", { name: "Ask Trustline" }));
     await user.click(screen.getByRole("checkbox"));
+    await user.selectOptions(screen.getByLabelText("Perspective"), "coach");
+    await user.click(screen.getByRole("checkbox"));
     await user.type(
       screen.getByLabelText("Message Trustline Coach"),
       "Reduce living costs.",
@@ -188,7 +191,9 @@ describe("live coach wiring", () => {
     configured = false;
     const user = await setup();
     await user.click(screen.getByRole("button", { name: "Ask Trustline" }));
-    expect(screen.getByText(/Add your Gemini key/)).toBeTruthy();
+    expect(screen.getAllByText(/Add your Gemini key/).length).toBeGreaterThan(
+      0,
+    );
     expect(
       (
         screen.getByRole("button", {
@@ -267,5 +272,39 @@ describe("live coach wiring", () => {
     expect(
       vi.mocked(fetch).mock.calls.some(([path]) => path === "/api/workspaces"),
     ).toBe(false);
+  });
+  it("keeps general and planning chat separate and renews sharing consent", async () => {
+    const user = await setup();
+    await user.click(screen.getByRole("button", { name: "Ask Trustline" }));
+    expect(
+      (screen.getByLabelText("Perspective") as HTMLSelectElement).value,
+    ).toBe("general");
+    expect(screen.queryByLabelText("Conversation focus")).toBeNull();
+    await user.click(screen.getByRole("checkbox"));
+    await user.type(
+      screen.getByLabelText("Message Trustline Coach"),
+      "Explain budgeting.",
+    );
+    await user.click(screen.getByRole("button", { name: "Send message" }));
+    await screen.findByText(
+      "Your plan leaves room to explore a different path.",
+    );
+    const request = vi
+      .mocked(fetch)
+      .mock.calls.find(([path]) => path === "/api/chat")!;
+    expect(JSON.parse(request[1]!.body as string).mode).toBe("general");
+    expect(JSON.parse(request[1]!.body as string).goal_id).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Perspective"), "coach");
+    expect(
+      screen.queryByText("Your plan leaves room to explore a different path."),
+    ).toBeNull();
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(
+      false,
+    );
+    expect(screen.getByLabelText("Conversation focus")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Perspective"), "general");
+    expect(
+      screen.getByText("Your plan leaves room to explore a different path."),
+    ).toBeTruthy();
   });
 });

@@ -1,10 +1,20 @@
 from fastapi import Depends, HTTPException
+from uuid import uuid5, NAMESPACE_URL
 from sqlalchemy.orm import Session
 from .schemas import Plan, Proposal, VersionRequest
 from .database import Scenario
 from .engine import compare
 
 def validate_proposal(plan: Plan, proposal: Proposal):
+    if not proposal.changes and not proposal.new_goals:
+        raise ValueError("A proposal must contain a change or a new goal.")
+    if len(plan.goals) + len(proposal.new_goals) > 30:
+        raise ValueError("Your plan supports at most thirty goals.")
+    names = {g.name.casefold() for g in plan.goals}
+    for goal in proposal.new_goals:
+        if goal.name.casefold() in names:
+            raise ValueError("A goal with this name already exists. Choose another name.")
+        names.add(goal.name.casefold())
     goals = {g.id: g for g in plan.goals}
     seen = set()
     for constraint in proposal.constraints:
@@ -51,6 +61,11 @@ def candidate(plan: Plan, proposal: Proposal):
             else:
                 value = change_value(g[change.field], change)
                 g[change.field] = int(value) if change.field in ("months", "priority") else value
+    for goal in proposal.new_goals:
+        raw["goals"].append({**goal.model_dump(),
+            "id": "chat-" + str(uuid5(NAMESPACE_URL, goal.name.casefold())),
+            "saved": 0, "priority": min(30, max((g.priority for g in plan.goals), default=0) + 1),
+            "annualRate": 0, "extras": 0})
     try:
         result = Plan.model_validate(raw)
     except ValueError:

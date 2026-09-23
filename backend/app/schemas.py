@@ -51,22 +51,37 @@ class Constraint(StrictModel):
     goal_id: str
     max_months: int = Field(ge=1, le=600)
 
+class NewGoal(StrictModel):
+    name: str = Field(min_length=1, max_length=80)
+    category: Literal["Travel", "Vehicle", "Education", "Home", "Technology", "Other"] = "Other"
+    target: Annotated[float, Field(gt=0, le=1e9, allow_inf_nan=False)]
+    months: int = Field(ge=1, le=600)
+
+class ExampleCalculation(StrictModel):
+    kind: Literal["compound", "loan", "savings"]
+    principal: Money
+    annual_rate: float = Field(ge=0, le=30, allow_inf_nan=False)
+    months: int = Field(ge=1, le=600)
+    monthly: Money = 0
+
 class Proposal(StrictModel):
     title: str = Field(min_length=1, max_length=100)
     rationale: str = Field(min_length=1, max_length=600)
-    changes: list[Change] = Field(min_length=1, max_length=6)
+    changes: list[Change] = Field(default_factory=list, max_length=6)
+    new_goals: list[NewGoal] = Field(default_factory=list, max_length=1)
     constraints: list[Constraint] = Field(default_factory=list, max_length=30)
 
 class AIOutput(StrictModel):
     message: str = Field(min_length=1, max_length=2500)
     clarification: str | None = Field(default=None, max_length=600)
     scenarios: list[Proposal] = Field(default_factory=list, max_length=3)
+    examples: list[ExampleCalculation] = Field(default_factory=list, max_length=2)
 
 class ChatRequest(StrictModel):
     message: str = Field(min_length=1, max_length=2000)
     version: int = Field(ge=1)
     goal_id: str | None = Field(default=None, max_length=80)
-    mode: Literal["coach", "chamber", "smartmatch"] = "coach"
+    mode: Literal["general", "coach", "chamber", "smartmatch"] = "general"
     consent: bool = False
 
 class VersionRequest(StrictModel):

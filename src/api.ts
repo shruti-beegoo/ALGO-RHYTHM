@@ -39,6 +39,12 @@ export type Scenario = {
   baseVersion: number;
   status: "proposed" | "verified" | "applied";
   changes: Change[];
+  new_goals?: {
+    name: string;
+    category: string;
+    target: number;
+    months: number;
+  }[];
   constraints: { goal_id: string; max_months: number }[];
   feasible?: boolean;
   comparison?: {
@@ -72,6 +78,19 @@ export type ChatMessage = {
     planShortfall: number;
     condition: string;
     detail: string;
+  }[];
+  mode?: "general" | "coach" | "chamber" | "smartmatch";
+  examples?: {
+    kind: string;
+    inputs: {
+      principal: number;
+      annual_rate: number;
+      months: number;
+      monthly: number;
+    };
+    results: Record<string, number>;
+    assumption: string;
+    label: string;
   }[];
   provider?: string;
 };

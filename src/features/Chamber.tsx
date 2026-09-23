@@ -9,9 +9,9 @@ export default function Chamber() {
   return (
     <>
       <SectionTitle
-        eyebrow="YOUR PLAN, UNDERSTOOD"
+        eyebrow="YOUR MONEY, UNDERSTOOD"
         title="A little clarity goes a long way"
-        description="Talk through your goals or bring five spending perspectives into one monthly analysis."
+        description="Learn about money, talk through everyday decisions, or explore your own financial plan."
       />
       <CoachView embedded />
     </>

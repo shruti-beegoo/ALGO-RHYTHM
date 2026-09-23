@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from .database import Message, Snapshot, Scenario
 from .schemas import Plan, ChatRequest
 from .engine import calculate, compare
+from .education import calculate_example
 from .gemini import GeminiGateway, AIUnavailable, ground_message
 
 def register_chat(app, db, workspace):
@@ -47,14 +48,15 @@ def register_chat(app, db, workspace):
     @app.post("/api/chat")
     async def chat(body: ChatRequest, ws=Depends(workspace), session: Session = Depends(db)):
         if not body.consent:
-            raise HTTPException(422, "Confirm sharing the selected plan context with Google Gemini before sending.")
+            raise HTTPException(422, "Confirm sharing this conversation with Google Gemini before sending.")
         if body.version != ws.version:
             raise HTTPException(409, "Your plan changed. Refresh before asking about this version.")
         plan = Plan.model_validate(ws.plan)
         if body.goal_id and body.goal_id not in {g.id for g in plan.goals}:
             raise HTTPException(422, "The selected goal no longer exists.")
         limit(ws.id)
-        facts = calculate(plan)
+        general = body.mode == "general"
+        facts = None if general else calculate(plan)
         recent = session.scalars(select(Message).where(Message.workspace_id == ws.id)
                                  .order_by(Message.created_at.desc(), Message.id.desc()).limit(12)).all()
         previous = session.scalar(select(Snapshot).where(Snapshot.workspace_id == ws.id, Snapshot.version < ws.version)
@@ -65,7 +67,15 @@ def register_chat(app, db, workspace):
                    "question": body.message, "controlled_alternatives": options, "history": [{"role": r.role, "text": r.content, "plan_version": r.version}
                                                         for r in reversed(recent)],
                    "recent_change": compare(Plan.model_validate(previous.plan), plan) if previous else None}
-        # Each request uses the current server plan, not client-provided financial facts.
+        if general:
+            # Never forward saved figures, goals, snapshots, catalogue, or personal chat.
+            context = {"today": date.today().isoformat(), "mode": "general", "question": body.message,
+                       "history": [{"role": r.role, "text": r.content} for r in reversed(recent)
+                                   if r.payload.get("mode") == "general"]}
+        else:
+            context["history"] = [item for item, row in zip(context["history"], reversed(recent))
+                                  if row.payload.get("mode") != "general"]
+        # Each personal request uses server facts, never client-provided figures.
         try:
             output = await gateway.generate(context)
         except AIUnavailable as exc:
@@ -75,10 +85,10 @@ def register_chat(app, db, workspace):
             raise HTTPException(409, "Your plan changed while the coach was responding. Ask again with the current version.")
         text = ground_message(output.message, facts)
         if output.clarification:
-            text += "\n\n" + output.clarification
+            text += "\n\n" + ground_message(output.clarification, facts)
         proposals = []
         warnings = []
-        if not output.clarification:
+        if not output.clarification and not general:
             from .scenarios import validate_proposal, scenario_view
             for proposal in output.scenarios:
                 try:
@@ -90,8 +100,12 @@ def register_chat(app, db, workspace):
                 session.add(row)
                 session.flush()
                 proposals.append(scenario_view(row))
-        payload = {"provider": "gemini", "facts": facts, "scenarios": proposals, "warnings": warnings, "alternatives": options}
-        user = Message(workspace_id=ws.id, role="user", content=body.message, version=ws.version)
+        examples = [calculate_example(item) for item in output.examples] if not output.clarification else []
+        payload = {"provider": "gemini", "mode": body.mode, "scenarios": proposals,
+                   "warnings": warnings, "alternatives": options, "examples": examples}
+        if facts is not None:
+            payload["facts"] = facts
+        user = Message(workspace_id=ws.id, role="user", content=body.message, version=ws.version, payload={"mode": body.mode})
         assistant = Message(workspace_id=ws.id, role="assistant", content=text, version=ws.version, payload=payload)
         session.add_all([user, assistant])
         session.commit()

@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
     gemini_api_key: str = ""
-    gemini_model: str = Field(default="gemini-3.8-flash", pattern=r"^[a-zA-Z0-9._-]+$")
+    gemini_model: str = Field(default="gemini-3.5-flash", pattern=r"^[a-zA-Z0-9._-]+$")
     database_url: str = "sqlite:///" + (ROOT / "data" / "trustline.db").as_posix()
     ai_timeout: float = 35
     chat_per_minute: int = 10
