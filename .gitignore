@@ -7,3 +7,10 @@ tmp/
 .env.*
 !.env.example
 *.tsbuildinfo
+
+.venv/
+__pycache__/
+.pytest_cache/
+backend/data/*
+!backend/data/.gitkeep
+*.pyc
