@@ -88,6 +88,9 @@ def create_app(settings=None, gateway=None):
         return [{"version": s.version, "reason": s.reason, "createdAt": s.created_at,
                  "summary": calculate(Plan.model_validate(s.plan))["summary"]} for s in snapshots]
 
+    from .auth import register_auth
+    register_auth(app, db, state)
+
     # AI routes are registered separately to keep calculations independent.
     from .chat import register_chat
     register_chat(app, db, workspace)

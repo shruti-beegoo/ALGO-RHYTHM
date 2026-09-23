@@ -49,6 +49,7 @@ function response(body: unknown, status = 200) {
 }
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.setItem("trustline-entry", "workspace");
   plan = structuredClone(seed);
   version = 1;
   configured = true;

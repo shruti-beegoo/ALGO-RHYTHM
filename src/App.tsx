@@ -35,6 +35,9 @@ import Insights from "./features/Insights";
 import Kids from "./features/Kids";
 import Capture from "./features/Capture";
 import Roadmap from "./features/Roadmap";
+import Landing from "./Landing";
+import Auth from "./Auth";
+import type { AuthResult } from "./api";
 const nav = [
   ["overview", "Overview", LayoutDashboard],
   ["goals", "My goals", Flag],
@@ -48,7 +51,16 @@ const nav = [
   ["kids", "KidsMode", Sprout],
   ["profile", "Financial profile", Settings2],
 ] as const;
-export default function App() {
+function WorkspaceApp({ onExit }: { onExit: () => void }) {
+  const savedUser = JSON.parse(
+    localStorage.getItem("trustline-local-user") ??
+      sessionStorage.getItem("trustline-local-user") ??
+      "null",
+  ) as { name?: string } | null;
+  const displayName =
+    sessionStorage.getItem("trustline-display-name") ||
+    savedUser?.name ||
+    "Guest";
   const [plan, setPlan] = useState<Plan>(() => {
     try {
       const s = localStorage.getItem("trustline-plan");
@@ -128,12 +140,14 @@ export default function App() {
               <X />
             </button>
             <div className="workspace">
-              <div className="avatar">Y</div>
+              <div className="avatar">
+                {displayName.charAt(0).toUpperCase()}
+              </div>
               <div>
                 <strong>Your personal space</strong>
                 <small>
                   {connection.status === "ready"
-                    ? "Local database workspace"
+                    ? displayName + " · database workspace"
                     : "Browser-only preview"}
                 </small>
               </div>
@@ -196,6 +210,9 @@ export default function App() {
                 <strong>{current?.[1] ?? "Roadmap"}</strong>
               </div>
               <div className="topbar-right">
+                <button className="text-button" onClick={onExit}>
+                  Sign out
+                </button>
                 {page !== "kids" && <CoachButton />}
                 <span className="demo-label">
                   <span className="live-dot" /> LOCAL DEMO
@@ -222,7 +239,9 @@ export default function App() {
                   <Download size={14} />
                   {saved ? "Saved on device" : "Save on device"}
                 </button>
-                <div className="avatar small">Y</div>
+                <div className="avatar small">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
               </div>
             </header>
             <main
@@ -316,4 +335,61 @@ export default function App() {
       </FinancialProvider>
     </CoachProvider>
   );
+}
+
+export default function App() {
+  const [entry, setEntry] = useState<"home" | "auth" | "workspace">(() =>
+    sessionStorage.getItem("trustline-entry") === "workspace" ||
+    (!!localStorage.getItem("trustline-workspace-token") &&
+      !!localStorage.getItem("trustline-local-user"))
+      ? "workspace"
+      : "home",
+  );
+  const enterWorkspace = (name: string) => {
+    sessionStorage.setItem("trustline-entry", "workspace");
+    sessionStorage.setItem("trustline-display-name", name);
+    setEntry("workspace");
+  };
+  const enterAccount = (result: AuthResult, remember: boolean) => {
+    localStorage.removeItem("trustline-workspace-token");
+    sessionStorage.removeItem("trustline-workspace-token");
+    (remember ? localStorage : sessionStorage).setItem(
+      "trustline-workspace-token",
+      result.token,
+    );
+    localStorage.removeItem("trustline-local-user");
+    sessionStorage.removeItem("trustline-local-user");
+    (remember ? localStorage : sessionStorage).setItem(
+      "trustline-local-user",
+      JSON.stringify(result.user),
+    );
+    enterWorkspace(result.user.name);
+  };
+  const enterGuest = () => {
+    localStorage.removeItem("trustline-workspace-token");
+    sessionStorage.removeItem("trustline-workspace-token");
+    localStorage.removeItem("trustline-local-user");
+    sessionStorage.removeItem("trustline-local-user");
+    enterWorkspace("Guest");
+  };
+  const signOut = () => {
+    localStorage.removeItem("trustline-workspace-token");
+    sessionStorage.removeItem("trustline-workspace-token");
+    sessionStorage.removeItem("trustline-display-name");
+    localStorage.removeItem("trustline-local-user");
+    sessionStorage.removeItem("trustline-local-user");
+    sessionStorage.removeItem("trustline-entry");
+    setEntry("home");
+  };
+  if (entry === "home")
+    return <Landing onLogin={() => setEntry("auth")} onGuest={enterGuest} />;
+  if (entry === "auth")
+    return (
+      <Auth
+        onBack={() => setEntry("home")}
+        onEnter={enterAccount}
+        onGuest={enterGuest}
+      />
+    );
+  return <WorkspaceApp onExit={signOut} />;
 }

@@ -93,6 +93,10 @@ Product references: the user-supplied **Trustline Core Features / Future Feature
 
 React, TypeScript, Vite, Lucide, FastAPI, Pydantic, SQLAlchemy, HTTPX, pytest, Vitest, Testing Library, jsdom and Prettier are open-source dependencies. Versions are captured in package-lock.json and backend/requirements.lock.txt. The Gemini integration uses Google's documented REST API; the configured model can be changed in backend/.env. Google Fonts supplies DM Sans and Manrope when online. The landscape artwork is CSS/SVG.
 
+## Local accounts
+
+The login and signup forms connect to FastAPI through `POST /api/login` and `POST /api/signup` (also exposed directly as `/login` and `/signup` on port 8000). Signup creates a user and persistent financial workspace in SQLite. Passwords are stored as salted PBKDF2-SHA256 hashes. Login restores the saved workspace and rotates its access token. “Remember me” keeps access in browser local storage; otherwise it lasts for the browser tab. Signing out removes the browser tokens. Guest mode creates an anonymous workspace without an account.
+
 ## Broader financial assistant
 
 Ask Trustline defaults to **General financial questions**: budgeting, saving habits, borrowing, insurance, investing concepts and app guidance. This mode sends only the question and recent general chat to Gemini, excluding saved plan figures and personal planning history. Anything you type yourself is shared when you tick the checkbox. Switching perspective resets consent.

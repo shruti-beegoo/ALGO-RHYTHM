@@ -6,6 +6,7 @@ import App from "./App";
 import { seed } from "./types";
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.setItem("trustline-entry", "workspace");
   vi.stubGlobal(
     "fetch",
     vi
