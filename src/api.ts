@@ -19,6 +19,10 @@ export type Facts = {
   }[];
 };
 export type ServerPlan = { plan: Plan; version: number; facts: Facts };
+export type AuthResult = ServerPlan & {
+  token: string;
+  user: { name: string; email: string };
+};
 export type Health = {
   status: string;
   provider: string;

@@ -41,6 +41,16 @@ class PlanWrite(StrictModel):
 class WorkspaceCreate(StrictModel):
     plan: Plan
 
+class SignupRequest(StrictModel):
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(min_length=5, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+    password: str = Field(min_length=8, max_length=128)
+    plan: Plan
+
+class LoginRequest(StrictModel):
+    email: str = Field(min_length=5, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+    password: str = Field(min_length=1, max_length=128)
+
 class Change(StrictModel):
     operation: Literal["set", "add", "subtract"] = "set"
     goal_id: str | None = None

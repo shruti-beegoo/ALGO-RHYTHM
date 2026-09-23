@@ -114,3 +114,9 @@ Sending a message shares the displayed plan context with Google. Review [Gemini 
 Personal proposals can include one `new_goals` draft (name, category, target, months). The existing scenario endpoints enforce ownership, current version, verification and explicit application. New goals have server-assigned stable IDs and zero opening savings; duplicate names and the goal-count limit are enforced. No database migration is necessary because scenario payloads are JSON.
 
 Temporary provider HTTP 500/502/503/504 responses are retried once within the original total timeout. Authentication, quota, invalid-request and network-timeout failures are not automatically retried. Persistent provider outages remain explicit errors; the draft is retained for a manual retry. General requests use a smaller response schema without planning proposals.
+
+## Local account authentication
+
+`POST /api/signup` (`/signup` directly on port 8000) validates name, email, password and the initial plan, then creates a user and linked workspace. `POST /api/login` (`/login` directly) verifies the password and rotates the workspace bearer token. Passwords use PBKDF2-SHA256 with a random salt and are never returned to the frontend. Duplicate email, unknown user and incorrect-password responses are explicit.
+
+This is suitable for local testing. Production deployment still needs HTTPS, secure server-side sessions or refresh-token handling, password reset and email verification, database migrations, and deployment-level rate limiting.

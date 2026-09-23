@@ -26,7 +26,9 @@ export function useWorkspace(initial: Plan, onPlan: (plan: Plan) => void) {
     const health = await api<Health>("/health");
     let token: string | null = null;
     try {
-      token = localStorage.getItem("trustline-workspace-token");
+      token =
+        localStorage.getItem("trustline-workspace-token") ??
+        sessionStorage.getItem("trustline-workspace-token");
     } catch {}
     let state: ServerPlan;
     if (token) state = await api<ServerPlan>("/workspace", token);
@@ -39,7 +41,7 @@ export function useWorkspace(initial: Plan, onPlan: (plan: Plan) => void) {
       token = created.token;
       state = created;
       try {
-        localStorage.setItem("trustline-workspace-token", token);
+        sessionStorage.setItem("trustline-workspace-token", token);
       } catch {
         /* Workspace survives for this session only. */
       }
