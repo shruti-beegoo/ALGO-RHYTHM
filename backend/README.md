@@ -1,6 +1,6 @@
 ﻿# Trustline backend and Gemini setup
 
-The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It uses **SQLite locally** and **Gemini** for structured conversation and scenario proposals.
+The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It uses **SQLite locally**, **Gemini** for conversation and planning, and **OpenAI** for the multi-agent Chamber.
 
 ## What you need to do
 
@@ -10,6 +10,8 @@ The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It
    GEMINI_API_KEY=your_key_here
    GEMINI_MODEL=gemini-3.5-flash
    AI_TIMEOUT=90
+   OPENAI_API_KEY=your_openai_key_here
+   CHAMBER_TIMEOUT=90
    DATABASE_URL=sqlite:///backend/data/trustline.db
    ```
    Never put the key in a `VITE_` variable, frontend file, screenshot, chat message or Git commit.
@@ -18,7 +20,7 @@ The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It
    .\start-local.cmd
    ```
 4. Open **http://127.0.0.1:5173**. The same command starts the frontend and backend. Keep that terminal open.
-5. Open AI Chamber or Ask Trustline, review the data-sharing checkbox, and send a question. Restart after changing `.env`.
+5. Open Ask Trustline for Gemini chat, or AI Chamber for the OpenAI monthly review. Review the data-sharing checkbox before sending financial context. Restart after changing `.env`.
 
 No database signup or installation is necessary. SQLite is provided with Python; `backend/data/trustline.db` is created automatically. It is ignored by Git. A synthetic live provider request was verified during setup; automated tests use mocked provider responses.
 
@@ -58,6 +60,8 @@ Each browser gets an opaque workspace token, stored in localStorage. Only its SH
 This is **persistent local workspace access, not user registration or production authentication**. Keep the same browser and origin to reopen the workspace. Clearing browser storage loses the token and creates a new workspace; it does not remove old database records. A browser backup is separate from the primary local database. Do not use real sensitive financial data in this development build.
 
 ## How AI works
+
+AI Chamber sends four aggregate monthly categories to four concurrent `gpt-4o-mini` specialists. Their strict structured findings, the Python-calculated surplus and the goal gap then go to a `gpt-4o` orchestrator. The models do not receive database access or write permissions, and the orchestrator interprets the supplied figures without recalculating them.
 
 1. The backend loads the current plan and recalculates it in Python.
 2. It sends the question, a bounded recent conversation, relevant plan context and verified facts to Gemini. SmartMatch adds financially evaluated sample catalogue alternatives.
