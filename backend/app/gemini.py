@@ -93,12 +93,12 @@ class AIUnavailable(Exception):
         super().__init__(message)
         self.status = status
 
-def provider_schema(general=False):
+def structured_schema(model):
     """Inline Pydantic refs and send Gemini's structural JSON Schema subset.
 
-    Full bounds and extra-field restrictions remain enforced by AIOutput locally.
+    Full bounds and extra-field restrictions remain enforced by Pydantic locally.
     """
-    schema = AIOutput.model_json_schema()
+    schema = model.model_json_schema()
     definitions = schema.get("$defs", {})
     def convert(node):
         if isinstance(node, list):
@@ -115,7 +115,10 @@ def provider_schema(general=False):
         if result.get("type") == "object":
             result["required"] = list(result.get("properties", {}))
         return result
-    result = convert(schema)
+    return convert(schema)
+
+def provider_schema(general=False):
+    result = structured_schema(AIOutput)
     if general:
         # General chat has no plan-writing capability; omit the large proposal schema.
         result["properties"].pop("scenarios", None)

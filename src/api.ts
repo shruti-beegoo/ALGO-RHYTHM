@@ -28,7 +28,26 @@ export type Health = {
   provider: string;
   model: string;
   aiConfigured: boolean;
+  chamberConfigured?: boolean;
   database: string;
+};
+export type AgentFinding = {
+  category: string;
+  finding_summary: string;
+  requires_attention: boolean;
+  suggested_action: string;
+};
+export type ChamberVerdict = {
+  monthly_summary: string;
+  trade_off_explanation: string;
+  suggested_whatif_scenario: string;
+};
+export type ChamberAnalysis = {
+  findings: AgentFinding[];
+  verdict: ChamberVerdict;
+  monthly_surplus: number;
+  goal_gap: number;
+  source_version: number;
 };
 export type Change = {
   operation: "set" | "add" | "subtract";

@@ -1,6 +1,6 @@
 ﻿# Trustline
 
-A financial-goal web app with a **React + TypeScript frontend, Python/FastAPI backend, SQLite database and Gemini coach**.
+A financial-goal web app with a **React + TypeScript frontend, Python/FastAPI backend, SQLite database and Gemini-powered coach and multi-agent Chamber**.
 
 **AI explains. Code calculates. You decide.**
 
@@ -30,6 +30,8 @@ The broader financial assistant is being tested locally on **feature/broader-fin
 3. Restart `.\start-local.cmd`.
 4. Open **AI Chamber** or **Ask Trustline**, review the sharing checkbox, then send a question.
 
+The multi-agent monthly Chamber uses the same `GEMINI_API_KEY` as the general and planning chatbot, so it needs no second provider account or key.
+
 Never put the key in a frontend file or a `VITE_` variable. `.env` is ignored by Git. Without a key, the financial app works and the coach displays setup instructions; it does not impersonate a live AI.
 
 Full setup, database details and limitations: [backend/README.md](backend/README.md).
@@ -41,9 +43,9 @@ Full setup, database details and limitations: [backend/README.md](backend/README
 - Life Map, goal conflicts, Safe/Balanced/Fast pathways and rescue targets.
 - What-if scenarios, price assumptions and one-off life shocks.
 - SmartMatch sample catalogue with whole-plan comparisons.
-- **A shared Gemini conversation** in AI Chamber and a contextual panel from Goals, Life Map, What-if Lab and SmartMatch.
+- **A shared Gemini conversation** from Ask Trustline and contextual panels in Goals, Life Map, What-if Lab and SmartMatch.
 - **Natural-language scenarios:** review interpreted changes and constraints, verify their financial effect, then explicitly apply.
-- **Monthly Chamber synthesis:** one AI response considering daily living, commitments, mobility, wellbeing and goals/safety.
+- **Multi-perspective monthly Chamber:** one quota-friendly Gemini request produces four specialist findings, an orchestrated verdict and a What-if handoff.
 - Current-plan explanations, before/after context, persisted conversation and plan history.
 - Future Twin, Butterfly Effect, purchase-time impact, discovery, Goal DNA, Reality Receipt and lightweight KidsMode.
 - Text listing capture with confirmation. Screenshot OCR and PDF scanning are still future work.

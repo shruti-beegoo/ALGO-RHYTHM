@@ -13,6 +13,9 @@ import {
 } from "../ui";
 export default function Lab({ plan, update, notify, navigate }: FeatureProps) {
   const verifiedFacts = usePlanFacts(plan);
+  const [chamberScenario] = useState(() => {
+    try { return sessionStorage.getItem("trustline-chamber-scenario") ?? ""; } catch { return ""; }
+  });
   const [id, setId] = useState(plan.goals[0]?.id ?? "");
   const [income, setIncome] = useState(0),
     [expense, setExpense] = useState(0),
@@ -62,6 +65,13 @@ export default function Lab({ plan, update, notify, navigate }: FeatureProps) {
           </button>
         }
       />
+      {chamberScenario && (
+        <div className="chamber-imported-scenario">
+          <span>FROM YOUR AI CHAMBER</span>
+          <strong>{chamberScenario}</strong>
+          <p>Use the controls below to test the suggested change. Your saved plan stays unchanged until you choose Apply.</p>
+        </div>
+      )}
       <div className="coach-entry">
         <CoachButton
           goalId={id}

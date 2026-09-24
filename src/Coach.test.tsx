@@ -65,6 +65,7 @@ beforeEach(() => {
         return response({
           status: "ok",
           aiConfigured: configured,
+          chamberConfigured: true,
           provider: "gemini",
           model: "test",
           database: "sqlite",
@@ -95,6 +96,23 @@ beforeEach(() => {
           provider: "gemini",
         });
       }
+      if (path === "/api/chamber/analyze")
+        return response({
+          findings: [{
+            category: "Daily living",
+            finding_summary: "The category is stable in the supplied profile. Review it alongside your goals.",
+            requires_attention: false,
+            suggested_action: "Compare the total next month.",
+          }],
+          verdict: {
+            monthly_summary: "Your categories leave room to make a deliberate choice.",
+            trade_off_explanation: "A small flexible saving can help close the goal gap.",
+            suggested_whatif_scenario: "SIMULATE THIS: Reduce daily living by Rs 500.",
+          },
+          monthly_surplus: 18000,
+          goal_gap: 7562,
+          source_version: version,
+        });
       if (path === "/api/scenarios/scenario-1/verify") {
         verified = true;
         const after = { ...plan, profile: { ...plan.profile, living: 9000 } };
@@ -218,28 +236,20 @@ describe("live coach wiring", () => {
       (screen.getByLabelText("Conversation focus") as HTMLSelectElement).value,
     ).toBe("g3");
   });
-  it("shares conversation between drawer and AI Chamber", async () => {
+  it("runs a separate consented multi-agent Chamber review", async () => {
     const user = await setup();
-    await user.click(screen.getByRole("button", { name: "Ask Trustline" }));
-    await user.click(screen.getByRole("checkbox"));
-    await user.type(
-      screen.getByLabelText("Message Trustline Coach"),
-      "Explain my plan.",
-    );
-    await user.click(screen.getByRole("button", { name: "Send message" }));
-    await screen.findByText(
-      "Your plan leaves room to explore a different path.",
-    );
-    await user.click(screen.getByRole("button", { name: "Close coach" }));
     await user.click(
       within(screen.getByRole("navigation")).getByRole("button", {
         name: /AI Chamber/,
       }),
     );
-    expect(
-      screen.getByText("Your plan leaves room to explore a different path."),
-    ).toBeTruthy();
-    expect(chatRequests).toBe(1);
+    const run = screen.getByRole("button", { name: "Open the Chamber" });
+    expect(run).toHaveProperty("disabled", true);
+    await user.click(screen.getByRole("checkbox", { name: /Share my four category totals/ }));
+    await user.click(run);
+    expect(await screen.findByText("Your categories leave room to make a deliberate choice.")).toBeTruthy();
+    expect(screen.getByText("SIMULATE THIS: Reduce daily living by Rs 500.")).toBeTruthy();
+    expect(chatRequests).toBe(0);
   });
   it("shows provider errors without adding a fabricated response", async () => {
     const user = await setup();

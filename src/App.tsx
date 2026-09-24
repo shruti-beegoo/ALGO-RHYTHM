@@ -307,7 +307,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
               ) : page === "marketplace" ? (
                 <Marketplace {...props} />
               ) : page === "chamber" ? (
-                <Chamber />
+                <Chamber {...props} />
               ) : page === "insights" ? (
                 <Insights {...props} />
               ) : page === "kids" ? (

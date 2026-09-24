@@ -56,7 +56,9 @@ def create_app(settings=None, gateway=None):
     @app.get("/api/health")
     def health():
         return {"status": "ok", "provider": "gemini", "model": settings.gemini_model,
-                "aiConfigured": bool(settings.gemini_api_key), "database": engine.dialect.name}
+                "aiConfigured": bool(settings.gemini_api_key),
+                "chamberConfigured": bool(settings.gemini_api_key),
+                "database": engine.dialect.name}
 
     @app.post("/api/workspaces", status_code=201)
     def create(body: WorkspaceCreate, session: Session = Depends(db)):
@@ -105,6 +107,8 @@ def create_app(settings=None, gateway=None):
     # AI routes are registered separately to keep calculations independent.
     from .chat import register_chat
     register_chat(app, db, workspace)
+    from .api.chamber import register_chamber
+    register_chamber(app, db, workspace)
     return app
 
 def state(ws):
