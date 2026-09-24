@@ -2,30 +2,29 @@ import { usePlanFacts } from "../FinancialContext";
 import { CoachButton } from "../Coach";
 import { useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
+  Camera,
   Pencil,
   Plus,
   Trash2,
   X,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
-import { dateIn, futureCost, progress, required } from "../engine";
+import { dateIn, futureCost, required } from "../engine";
 import { money, type Category, type Goal } from "../types";
-import {
-  Empty,
-  GoalIcon,
-  NumberField,
-  SectionTitle,
-  type FeatureProps,
-} from "../ui";
+import { Empty, GoalIcon, NumberField, type FeatureProps } from "../ui";
+import GoalCard from "./GoalCard";
 export default function Goals({
   plan,
   update,
   notify,
   navigate,
+  autoBalance,
   create = false,
-}: FeatureProps & { create?: boolean }) {
+}: FeatureProps & { create?: boolean; autoBalance?: () => Promise<void> }) {
   const facts = usePlanFacts(plan);
   const forGoal = (g: Goal) =>
     facts.allocations.find((r) => r.goal.id === g.id)!;
@@ -90,21 +89,35 @@ export default function Goals({
     const i = sorted.findIndex((g) => g.id === id);
     if (i + dir < 0 || i + dir >= sorted.length) return;
     [sorted[i], sorted[i + dir]] = [sorted[i + dir], sorted[i]];
-    update({
-      ...plan,
-      goals: sorted.map((g, j) => ({ ...g, priority: j + 1 })),
-    });
+    update(
+      {
+        ...plan,
+        goals: sorted.map((g, j) => ({ ...g, priority: j + 1 })),
+      },
+      "Goal priorities reordered",
+    );
     notify(
       "Priorities updated. Your allocation and Life Map have been recalculated.",
     );
   };
   return (
-    <>
-      <SectionTitle
-        eyebrow="DREAM IT. MAKE ROOM FOR IT."
-        title="My goals"
-        description="You decide what matters most. Your plan follows your priorities."
-        action={
+    <div className="goals-page">
+      <div className="goals-page-header">
+        <div>
+          <span className="eyebrow">DREAM IT. MAKE ROOM FOR IT.</span>
+          <h2>My goals</h2>
+          <p>
+            You decide what matters most. Your financial engine adjusts the
+            path.
+          </p>
+        </div>
+        <div className="goals-header-actions">
+          <button
+            className="secondary goal-import-button"
+            onClick={() => navigate("capture")}
+          >
+            <Camera size={16} /> Import Goal Screenshot
+          </button>
           <button
             className="primary"
             onClick={newGoal}
@@ -112,130 +125,206 @@ export default function Goals({
           >
             <Plus size={16} /> New goal
           </button>
-        }
-      />
-      <div className="notice green">
-        <ShieldCheck size={18} />
+        </div>
+      </div>
+      <section
+        className="goals-capacity-banner"
+        aria-label="Financial capacity overview"
+      >
+        <div className="capacity-main">
+          <span className="capacity-icon">
+            <Sparkles />
+          </span>
+          <div>
+            <small>Available monthly surplus</small>
+            <strong>
+              {money(facts.summary.capacity)}
+              <em>/mo</em>
+            </strong>
+          </div>
+        </div>
+        <div className="capacity-stat">
+          <small>Total required contributions</small>
+          <strong>
+            {money(facts.summary.required)}
+            <em>/mo</em>
+          </strong>
+        </div>
+        {facts.summary.shortfall > 0 ? (
+          <span className="capacity-deficit">
+            <AlertTriangle size={15} /> Capacity Deficit: -
+            {money(facts.summary.shortfall)}/mo
+          </span>
+        ) : (
+          <span className="capacity-deficit healthy">
+            <ShieldCheck size={15} /> Goals fit your capacity
+          </span>
+        )}
+        <span className="safety-buffer">
+          <ShieldCheck size={15} /> Safety Buffer: {money(plan.profile.reserve)}{" "}
+          Protected
+        </span>
+        <button
+          className="capacity-balance-button"
+          onClick={() => void autoBalance?.()}
+          disabled={!autoBalance}
+        >
+          Auto-Balance Priorities
+        </button>
+      </section>
+      <div className="goals-priority-note">
+        <ShieldCheck size={17} />
         <span>
-          Priority 1 receives savings first. Move goals up or down to explore
-          the trade-offs. Goal savings are separate pots; your protected monthly
-          reserve is never allocated.
+          Priority 1 receives savings first. Move goals up or down to
+          recalculate the plan. Your protected safety buffer remains untouched.
         </span>
       </div>
       {!plan.goals.length ? (
         <Empty action={newGoal} />
       ) : (
-        <div className="three-col">
+        <div className="enhanced-goals-grid">
           {[...plan.goals]
             .sort((a, b) => a.priority - b.priority)
             .map((g, i) => (
-              <article
-                className={"goal-card " + g.category.toLowerCase()}
-                key={g.id}
-              >
-                <div className="goal-card-top">
-                  <span className="goal-icon">
-                    <GoalIcon category={g.category} />
-                  </span>
-                  <span className="pill success">Priority {g.priority}</span>
-                </div>
-                <span className="eyebrow">{g.category}</span>
-                <h3>{g.name}</h3>
-                <div className="goal-savings">
-                  <strong>{money(g.saved)}</strong>
-                  <span>saved so far</span>
-                </div>
-                <div className="progress-track">
-                  <span style={{ width: forGoal(g).progress + "%" }} />
-                </div>
-                <div className="goal-footer">
-                  <span>{Math.round(forGoal(g).progress)}% funded</span>
-                  <span>Target: {dateIn(g.months)}</span>
-                </div>
-                <div className="data-row">
-                  <span>Future planning target</span>
-                  <strong>{money(forGoal(g).futureCost)}</strong>
-                </div>
-                <div className="data-row">
-                  <span>Monthly requirement</span>
-                  <strong>{money(forGoal(g).need)}</strong>
-                </div>
-                <p className="muted">
-                  {g.annualRate}% annual price change · {money(g.extras)}{" "}
-                  ownership allowance · {g.months} months
-                </p>
-                <CoachButton
-                  goalId={g.id}
-                  question={
-                    "Help me plan this goal and explain its funding gap."
-                  }
-                  label="Help me plan this goal"
+              <div className="goal-card-slot" key={g.id}>
+                <GoalCard
+                  goal={g}
+                  facts={forGoal(g)}
+                  index={i}
+                  total={plan.goals.length}
+                  deleting={deleting === g.id}
+                  onEdit={() => setEditing({ ...g })}
+                  onDelete={() => setDeleting(g.id)}
+                  onCancelDelete={() => setDeleting(null)}
+                  onConfirmDelete={() => {
+                    update(
+                      {
+                        ...plan,
+                        goals: plan.goals
+                          .filter((x) => x.id !== g.id)
+                          .sort((a, b) => a.priority - b.priority)
+                          .map((x, j) => ({ ...x, priority: j + 1 })),
+                      },
+                      `Goal deleted: ${g.name}`,
+                    );
+                    setDeleting(null);
+                    notify("Goal removed from this plan.");
+                  }}
+                  onReorder={(direction) => reorder(g.id, direction)}
+                  onNavigate={navigate}
                 />
-                <div className="goal-detail-actions">
-                  <button
-                    className="text-button"
-                    onClick={() => setEditing({ ...g })}
+                {false && (
+                  <article
+                    className={"goal-card " + g.category.toLowerCase()}
+                    key={g.id}
                   >
-                    <Pencil size={13} /> Edit
-                  </button>
-                  <button
-                    className="icon-button"
-                    aria-label={"Delete " + g.name}
-                    onClick={() => setDeleting(g.id)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                  <div className="priority-control">
-                    <button
-                      className="icon-button"
-                      disabled={i === 0}
-                      aria-label={"Raise priority of " + g.name}
-                      onClick={() => reorder(g.id, -1)}
-                    >
-                      <ArrowUp size={15} />
-                    </button>
-                    <button
-                      className="icon-button"
-                      disabled={i === plan.goals.length - 1}
-                      aria-label={"Lower priority of " + g.name}
-                      onClick={() => reorder(g.id, 1)}
-                    >
-                      <ArrowDown size={15} />
-                    </button>
-                  </div>
-                </div>
-                {deleting === g.id && (
-                  <div className="notice">
-                    <span>
-                      Remove this goal and its saved amount from the plan?
-                      <div className="inline-actions">
+                    <div className="goal-card-top">
+                      <span className="goal-icon">
+                        <GoalIcon category={g.category} />
+                      </span>
+                      <span className="pill success">
+                        Priority {g.priority}
+                      </span>
+                    </div>
+                    <span className="eyebrow">{g.category}</span>
+                    <h3>{g.name}</h3>
+                    <div className="goal-savings">
+                      <strong>{money(g.saved)}</strong>
+                      <span>saved so far</span>
+                    </div>
+                    <div className="progress-track">
+                      <span style={{ width: forGoal(g).progress + "%" }} />
+                    </div>
+                    <div className="goal-footer">
+                      <span>{Math.round(forGoal(g).progress)}% funded</span>
+                      <span>Target: {dateIn(g.months)}</span>
+                    </div>
+                    <div className="data-row">
+                      <span>Future planning target</span>
+                      <strong>{money(forGoal(g).futureCost)}</strong>
+                    </div>
+                    <div className="data-row">
+                      <span>Monthly requirement</span>
+                      <strong>{money(forGoal(g).need)}</strong>
+                    </div>
+                    <p className="muted">
+                      {g.annualRate}% annual price change · {money(g.extras)}{" "}
+                      ownership allowance · {g.months} months
+                    </p>
+                    <CoachButton
+                      goalId={g.id}
+                      question={
+                        "Help me plan this goal and explain its funding gap."
+                      }
+                      label="Help me plan this goal"
+                    />
+                    <div className="goal-detail-actions">
+                      <button
+                        className="text-button"
+                        onClick={() => setEditing({ ...g })}
+                      >
+                        <Pencil size={13} /> Edit
+                      </button>
+                      <button
+                        className="icon-button"
+                        aria-label={"Delete " + g.name}
+                        onClick={() => setDeleting(g.id)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                      <div className="priority-control">
                         <button
-                          className="text-button danger"
-                          onClick={() => {
-                            update({
-                              ...plan,
-                              goals: plan.goals
-                                .filter((x) => x.id !== g.id)
-                                .sort((a, b) => a.priority - b.priority)
-                                .map((x, j) => ({ ...x, priority: j + 1 })),
-                            });
-                            setDeleting(null);
-                            notify("Goal removed from this plan.");
-                          }}
+                          className="icon-button"
+                          disabled={i === 0}
+                          aria-label={"Raise priority of " + g.name}
+                          onClick={() => reorder(g.id, -1)}
                         >
-                          Remove goal
+                          <ArrowUp size={15} />
                         </button>
                         <button
-                          className="text-button"
-                          onClick={() => setDeleting(null)}
+                          className="icon-button"
+                          disabled={i === plan.goals.length - 1}
+                          aria-label={"Lower priority of " + g.name}
+                          onClick={() => reorder(g.id, 1)}
                         >
-                          Keep goal
+                          <ArrowDown size={15} />
                         </button>
                       </div>
-                    </span>
-                  </div>
+                    </div>
+                    {deleting === g.id && (
+                      <div className="notice">
+                        <span>
+                          Remove this goal and its saved amount from the plan?
+                          <div className="inline-actions">
+                            <button
+                              className="text-button danger"
+                              onClick={() => {
+                                update({
+                                  ...plan,
+                                  goals: plan.goals
+                                    .filter((x) => x.id !== g.id)
+                                    .sort((a, b) => a.priority - b.priority)
+                                    .map((x, j) => ({ ...x, priority: j + 1 })),
+                                });
+                                setDeleting(null);
+                                notify("Goal removed from this plan.");
+                              }}
+                            >
+                              Remove goal
+                            </button>
+                            <button
+                              className="text-button"
+                              onClick={() => setDeleting(null)}
+                            >
+                              Keep goal
+                            </button>
+                          </div>
+                        </span>
+                      </div>
+                    )}
+                  </article>
                 )}
-              </article>
+              </div>
             ))}
         </div>
       )}
@@ -278,12 +367,16 @@ export default function Goals({
                   notify("Give your goal a name.");
                   return;
                 }
-                update({
-                  ...plan,
-                  goals: plan.goals.some((x) => x.id === g.id)
-                    ? plan.goals.map((x) => (x.id === g.id ? g : x))
-                    : [...plan.goals, g],
-                });
+                const existed = plan.goals.some((x) => x.id === g.id);
+                update(
+                  {
+                    ...plan,
+                    goals: existed
+                      ? plan.goals.map((x) => (x.id === g.id ? g : x))
+                      : [...plan.goals, g],
+                  },
+                  `${existed ? "Goal updated" : "Goal created"}: ${g.name}`,
+                );
                 setEditing(null);
                 notify("Goal saved. Your whole plan has been recalculated.");
               }}
@@ -376,6 +469,6 @@ export default function Goals({
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

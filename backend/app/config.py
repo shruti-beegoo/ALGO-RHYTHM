@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = Field(default="gemini-3.5-flash", pattern=r"^[a-zA-Z0-9._-]+$")
     database_url: str = "sqlite:///" + (ROOT / "data" / "trustline.db").as_posix()
-    ai_timeout: float = 35
+    ai_timeout: float = Field(default=90, ge=15, le=180)
     chat_per_minute: int = 10
 
 

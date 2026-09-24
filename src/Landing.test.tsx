@@ -36,8 +36,29 @@ describe("public entry flow", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /Your money/ }),
     ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Explore the demo" }));
+    await user.click(
+      screen.getByRole("button", { name: /explore the demo as a guest/i }),
+    );
     expect(await screen.findByText("YOUR FINANCIAL JOURNEY")).toBeTruthy();
+  });
+
+  it("links to a detailed public product overview", () => {
+    render(<App />);
+    const overview = screen.getByRole("link", { name: /Overview/i });
+    expect(overview.getAttribute("href")).toBe("#overview");
+    expect(document.querySelector("#overview")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "What is Trustline?" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        name: /Shared plans without awkward spreadsheets/i,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("Rs 2,049")).toBeTruthy();
+    expect(screen.getByText("Bank accounts")).toBeTruthy();
+    expect(screen.getByText("Loans")).toBeTruthy();
+    expect(screen.getByText("Investments")).toBeTruthy();
   });
 
   it("validates login and enters the workspace", async () => {

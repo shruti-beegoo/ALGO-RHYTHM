@@ -32,11 +32,15 @@ class Plan(StrictModel):
     def unique_goals(self):
         if len({g.id for g in self.goals}) != len(self.goals):
             raise ValueError("Goal IDs must be unique.")
+        priorities = [g.priority for g in self.goals]
+        if len(set(priorities)) != len(priorities):
+            raise ValueError("Goal priorities must be unique.")
         return self
 
 class PlanWrite(StrictModel):
     plan: Plan
     version: int = Field(ge=1)
+    reason: str = Field(default="Plan edited", min_length=1, max_length=120)
 
 class WorkspaceCreate(StrictModel):
     plan: Plan

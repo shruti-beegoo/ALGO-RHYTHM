@@ -81,7 +81,7 @@ export function useWorkspace(initial: Plan, onPlan: (plan: Plan) => void) {
       setStatus("offline");
     }
   };
-  const save = async (plan: Plan) => {
+  const save = async (plan: Plan, reason = "Plan edited") => {
     if (!token || !current.current) {
       onPlan(plan);
       return;
@@ -94,7 +94,7 @@ export function useWorkspace(initial: Plan, onPlan: (plan: Plan) => void) {
         await api<ServerPlan>(
           "/workspace",
           token,
-          { plan, version: before.version },
+          { plan, version: before.version, reason },
           "PUT",
         ),
       );
@@ -112,6 +112,30 @@ export function useWorkspace(initial: Plan, onPlan: (plan: Plan) => void) {
       setStatus(e instanceof ApiError && e.status === 0 ? "offline" : "ready");
     }
   };
+  const autoBalance = async () => {
+    if (!token || !current.current) return null;
+    const before = current.current;
+    setStatus("saving");
+    try {
+      const balanced = await api<ServerPlan>("/goals/auto-balance", token, {
+        version: before.version,
+      });
+      apply(balanced);
+      return balanced;
+    } catch (e) {
+      setError((e as Error).message);
+      if (e instanceof ApiError && e.status === 409) {
+        try {
+          apply(await api<ServerPlan>("/workspace", token));
+        } catch {}
+      } else {
+        setStatus(
+          e instanceof ApiError && e.status === 0 ? "offline" : "ready",
+        );
+      }
+      return null;
+    }
+  };
   return {
     server,
     token,
@@ -119,6 +143,7 @@ export function useWorkspace(initial: Plan, onPlan: (plan: Plan) => void) {
     status,
     error,
     save,
+    autoBalance,
     reconnect,
     accept: apply,
   };

@@ -8,8 +8,8 @@ from sqlalchemy import select, update as sql_update
 from sqlalchemy.orm import Session
 from .config import Settings
 from .database import database, Workspace, Snapshot, digest
-from .schemas import Plan, PlanWrite, WorkspaceCreate
-from .engine import calculate
+from .schemas import Plan, PlanWrite, WorkspaceCreate, VersionRequest
+from .engine import calculate, required
 
 def create_app(settings=None, gateway=None):
     settings = settings or Settings()
@@ -74,7 +74,18 @@ def create_app(settings=None, gateway=None):
 
     @app.put("/api/workspace")
     def write(body: PlanWrite, ws=Depends(workspace), session: Session = Depends(db)):
-        commit_plan(session, ws, body.version, body.plan, "Plan edited")
+        commit_plan(session, ws, body.version, body.plan, body.reason)
+        return state(ws)
+
+    @app.post("/api/goals/auto-balance")
+    def auto_balance(body: VersionRequest, ws=Depends(workspace), session: Session = Depends(db)):
+        plan = Plan.model_validate(ws.plan)
+        ordered = sorted(plan.goals, key=lambda goal: (required(goal), goal.months, goal.priority))
+        balanced = plan.model_copy(update={
+            "goals": [goal.model_copy(update={"priority": index + 1})
+                      for index, goal in enumerate(ordered)]
+        })
+        commit_plan(session, ws, body.version, balanced, "Goal priorities auto-balanced")
         return state(ws)
 
     @app.post("/api/calculate")

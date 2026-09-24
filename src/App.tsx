@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard,
   Flag,
   Route,
   FlaskConical,
@@ -23,7 +22,6 @@ import { validatePlan } from "./engine";
 import { FinancialProvider } from "./FinancialContext";
 import { useWorkspace } from "./useWorkspace";
 import { CoachProvider, CoachDrawer, CoachButton } from "./Coach";
-import Dashboard from "./features/Dashboard";
 import Goals from "./features/Goals";
 import Profile from "./features/Profile";
 import LifeMap from "./features/LifeMap";
@@ -39,7 +37,6 @@ import Landing from "./Landing";
 import Auth from "./Auth";
 import type { AuthResult } from "./api";
 const nav = [
-  ["overview", "Overview", LayoutDashboard],
   ["goals", "My goals", Flag],
   ["life-map", "Life map", Map],
   ["pathways", "My pathways", Route],
@@ -78,7 +75,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
       return false;
     }
   });
-  const [page, setPage] = useState("overview"),
+  const [page, setPage] = useState("goals"),
     [mobile, setMobile] = useState(false),
     [toast, setToast] = useState("");
   useEffect(() => {
@@ -102,14 +99,26 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
     setMobile(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const update = (p: Plan) => {
-    if (validatePlan(p)) void connection.save(p);
+  const update = (p: Plan, reason?: string) => {
+    if (validatePlan(p)) void connection.save(p, reason);
     else
       setToast(
         "Please check your values. Amounts must be valid and timelines at least one month.",
       );
   };
-  const props = { plan, update, notify: setToast, navigate };
+  const props = {
+    plan,
+    update,
+    notify: setToast,
+    navigate,
+    autoBalance: async () => {
+      const result = await connection.autoBalance();
+      if (result)
+        setToast(
+          "Priorities auto-balanced and saved. Smaller monthly requirements now receive funding first.",
+        );
+    },
+  };
   const current = nav.find((n) => page.startsWith(n[0]));
   return (
     <CoachProvider connection={connection} plan={plan}>
@@ -121,10 +130,10 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
           <aside className={"sidebar " + (mobile ? "open" : "")}>
             <a
               className="brand"
-              href="#overview"
+              href="#goals"
               onClick={(e) => {
                 e.preventDefault();
-                navigate("overview");
+                navigate("goals");
               }}
             >
               <span className="brand-mark">
@@ -283,9 +292,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
                 </div>
               )}
 
-              {page === "overview" ? (
-                <Dashboard {...props} />
-              ) : page.startsWith("goals") ? (
+              {page.startsWith("goals") ? (
                 <Goals {...props} create={page === "goals:new"} />
               ) : page === "profile" ? (
                 <Profile {...props} />

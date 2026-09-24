@@ -111,9 +111,10 @@ export async function api<T>(
   token: string | null = null,
   body?: unknown,
   method?: string,
+  timeoutMs = 45000,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch("/api" + path, {
       method: method ?? (body === undefined ? "GET" : "POST"),

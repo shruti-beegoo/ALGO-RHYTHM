@@ -25,6 +25,7 @@ The broader financial assistant is being tested locally on **feature/broader-fin
    ```dotenv
    GEMINI_API_KEY=your_key_here
    GEMINI_MODEL=gemini-3.5-flash
+   AI_TIMEOUT=90
    ```
 3. Restart `.\start-local.cmd`.
 4. Open **AI Chamber** or **Ask Trustline**, review the sharing checkbox, then send a question.

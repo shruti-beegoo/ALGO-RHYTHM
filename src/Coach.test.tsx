@@ -212,7 +212,7 @@ describe("live coach wiring", () => {
       }),
     );
     await user.click(
-      screen.getAllByRole("button", { name: "Help me plan this goal" })[0],
+      screen.getAllByRole("button", { name: "Ask AI Coach" })[0],
     );
     expect(
       (screen.getByLabelText("Conversation focus") as HTMLSelectElement).value,
@@ -268,8 +268,15 @@ describe("live coach wiring", () => {
   it("reloads the backend workspace on refresh instead of replacing it with seed", async () => {
     localStorage.setItem("trustline-workspace-token", "test-token");
     plan.profile.income = 60000;
-    await setup();
-    expect(screen.getByText("Rs 23,000")).toBeTruthy();
+    const user = await setup();
+    await user.click(
+      within(screen.getByRole("navigation")).getByRole("button", {
+        name: "Financial profile",
+      }),
+    );
+    expect(
+      screen.getByLabelText("Monthly take-home income (Rs)"),
+    ).toHaveProperty("value", "60000");
     expect(
       vi.mocked(fetch).mock.calls.some(([path]) => path === "/api/workspaces"),
     ).toBe(false);
