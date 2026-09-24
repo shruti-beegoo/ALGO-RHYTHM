@@ -85,6 +85,37 @@ def test_gemini_chamber_retries_brief_provider_failure():
     assert len(calls) == 3
 
 
+def test_gemini_chamber_retries_truncated_structured_response_with_more_tokens():
+    output_limits = []
+
+    def handle(request):
+        body = json.loads(request.content)
+        output_limits.append(body["generationConfig"]["maxOutputTokens"])
+        if len(output_limits) == 1:
+            return httpx.Response(200, json={"candidates": [{
+                "finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "{"}]}
+            }]})
+        payload = {
+            "category": "Commitments",
+            "finding_summary": "The supplied total can be reviewed safely. No missing bill is assumed.",
+            "requires_attention": False,
+            "suggested_action": "Review upcoming renewals.",
+        }
+        return httpx.Response(200, json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": json.dumps(payload)}]}
+        }]})
+
+    async def request():
+        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
+            return await GeminiChamberClient(settings, http_client).parse(
+                "Analyse safely.", {"monthly_total": 16000}, AgentFinding
+            )
+
+    assert asyncio.run(request()).category == "Commitments"
+    assert output_limits == [3500, 5000]
+
+
 def test_specialist_uses_structured_gemini_response():
     client = FakeGeminiClient()
     result = asyncio.run(run_sub_agent("Mobility", "Analyse mobility.", {"monthly_total": 4500}, client))

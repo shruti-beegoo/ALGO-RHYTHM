@@ -10,7 +10,7 @@ The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It
    GEMINI_API_KEY=your_key_here
    GEMINI_MODEL=gemini-3.5-flash
    AI_TIMEOUT=90
-   CHAMBER_TIMEOUT=90
+   CHAMBER_TIMEOUT=150
    DATABASE_URL=sqlite:///backend/data/trustline.db
    ```
    Never put the key in a `VITE_` variable, frontend file, screenshot, chat message or Git commit.

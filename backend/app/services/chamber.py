@@ -74,7 +74,7 @@ class GeminiChamberClient:
             ],
             "generationConfig": {
                 "temperature": 0.2,
-                "maxOutputTokens": 1800,
+                "maxOutputTokens": 3500,
                 "responseFormat": {
                     "text": {
                         "mimeType": "APPLICATION_JSON",
@@ -90,7 +90,17 @@ class GeminiChamberClient:
                 headers={"x-goog-api-key": self.settings.gemini_api_key},
                 json=body,
             )
-            if response.status_code not in transient_statuses or attempt == 2:
+            retryable = response.status_code in transient_statuses
+            if response.status_code == 200:
+                candidates = response.json().get("candidates", [])
+                finish_reason = candidates[0].get("finishReason") if candidates else None
+                if finish_reason == "MAX_TOKENS":
+                    retryable = True
+                    body["generationConfig"]["maxOutputTokens"] = min(
+                        6500,
+                        body["generationConfig"]["maxOutputTokens"] + 1500,
+                    )
+            if not retryable or attempt == 2:
                 break
             await asyncio.sleep(0.75 * (2 ** attempt))
         if response.status_code == 429:

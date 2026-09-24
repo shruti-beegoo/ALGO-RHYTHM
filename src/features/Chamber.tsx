@@ -67,7 +67,7 @@ export default function Chamber({ navigate }: FeatureProps) {
             {busy ? <RefreshCw className="spin" size={18} /> : <Sparkles size={18} />}
             {busy ? `Specialists are reviewing · ${elapsed}s` : analysis ? "Run a fresh review" : "Open the Chamber"}
           </button>
-          <small className="chamber-time-note">A complete review can take up to two minutes. Keep this page open.</small>
+          <small className="chamber-time-note">A complete review can take up to three minutes. Keep this page open.</small>
         </div>
         <div className="specialist-grid">
           {specialists.map(([name, description, Icon], index) => (
