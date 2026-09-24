@@ -13,7 +13,8 @@ import {
 import { allocation, dateIn, progress, summary } from "../engine";
 import { money } from "../types";
 import { GoalIcon, Panel, type FeatureProps } from "../ui";
-export default function Dashboard({ plan, navigate }: FeatureProps) {
+import BankingSummaryCard from "./BankingSummaryCard";
+export default function Dashboard({ plan, navigate, workspaceToken }: FeatureProps & { workspaceToken?: string | null }) {
   const { summary: s, allocations: rows } = usePlanFacts(plan);
   return (
     <>
@@ -118,6 +119,7 @@ export default function Dashboard({ plan, navigate }: FeatureProps) {
           </button>
         </Panel>
       </div>
+      <BankingSummaryCard navigate={navigate} workspaceToken={workspaceToken} />
       <div className="metrics">
         <Panel>
           <div className="metric-icon sage">

@@ -18,14 +18,16 @@ import { money, type Category, type Goal } from "../types";
 import { Empty, GoalIcon, NumberField, type FeatureProps } from "../ui";
 import GoalCard from "./GoalCard";
 import LifeMap from "./LifeMap";
+import BankingSummaryCard from "./BankingSummaryCard";
 export default function Goals({
   plan,
+  workspaceToken,
   update,
   notify,
   navigate,
   autoBalance,
   create = false,
-}: FeatureProps & { create?: boolean; autoBalance?: () => Promise<void> }) {
+}: FeatureProps & { create?: boolean; autoBalance?: () => Promise<void>; workspaceToken?: string | null }) {
   const facts = usePlanFacts(plan);
   const forGoal = (g: Goal) =>
     facts.allocations.find((r) => r.goal.id === g.id)!;
@@ -173,6 +175,7 @@ export default function Goals({
           Auto-Balance Priorities
         </button>
       </section>
+      <BankingSummaryCard navigate={navigate} workspaceToken={workspaceToken} />
       <div className="goals-priority-note">
         <ShieldCheck size={17} />
         <span>

@@ -15,6 +15,7 @@ import {
   Sprout,
   Lightbulb,
   Download,
+  Landmark,
 } from "lucide-react";
 import { seed, type Plan } from "./types";
 import { validatePlan } from "./engine";
@@ -31,6 +32,7 @@ import Insights from "./features/Insights";
 import Kids from "./features/Kids";
 import Capture from "./features/Capture";
 import Roadmap from "./features/Roadmap";
+import BankingDashboard from "./features/BankingDashboard";
 import Landing from "./Landing";
 import Auth from "./Auth";
 import type { AuthResult } from "./api";
@@ -42,6 +44,7 @@ const nav = [
   ["chamber", "AI Chamber", Sparkles],
   ["insights", "Future & insights", Lightbulb],
   ["capture", "Goal capture", ScanLine],
+  ["banking", "Connect bank", Landmark],
   ["kids", "KidsMode", Sprout],
   ["profile", "Financial profile", Settings2],
 ] as const;
@@ -112,6 +115,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
   };
   const props = {
     plan,
+    workspaceToken: connection.token,
     update,
     notify: setToast,
     navigate,
@@ -314,6 +318,8 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
                 <Kids />
               ) : page === "capture" ? (
                 <Capture {...props} />
+              ) : page === "banking" ? (
+                <BankingDashboard plan={plan} workspaceToken={connection.token} />
               ) : (
                 <Roadmap />
               )}

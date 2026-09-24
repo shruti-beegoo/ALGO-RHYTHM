@@ -1,7 +1,7 @@
 ﻿import hashlib
 import secrets
 from datetime import datetime, timezone
-from sqlalchemy import create_engine, String, Integer, JSON, Text, ForeignKey, event
+from sqlalchemy import create_engine, String, Integer, JSON, Text, ForeignKey, Float, Boolean, event, UniqueConstraint, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 def now():
@@ -58,6 +58,51 @@ class Snapshot(Base):
     reason: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[str] = mapped_column(String(40), default=now)
 
+class BankAccount(Base):
+    __tablename__ = "bank_accounts"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: secrets.token_hex(16))
+    # Banking data is scoped to the authenticated workspace (including guest workspaces).
+    owner_workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    institution_name: Mapped[str] = mapped_column(String(120))
+    account_name: Mapped[str] = mapped_column(String(120))
+    mask: Mapped[str] = mapped_column(String(4))
+    encrypted_access_token: Mapped[str] = mapped_column(Text)
+    current_balance: Mapped[float] = mapped_column(Float)
+    currency: Mapped[str] = mapped_column(String(8), default="MUR")
+    connection_status: Mapped[str] = mapped_column(String(20), default="connected")
+    consent_given: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_synced_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=now)
+
+class Transaction(Base):
+    __tablename__ = "bank_transactions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: secrets.token_hex(16))
+    account_id: Mapped[str] = mapped_column(ForeignKey("bank_accounts.id", ondelete="CASCADE"), index=True)
+    date: Mapped[str] = mapped_column(String(10), index=True)
+    amount: Mapped[float] = mapped_column(Float)
+    category: Mapped[str] = mapped_column(String(60))
+    merchant_name: Mapped[str] = mapped_column(String(120))
+    pending_status: Mapped[bool] = mapped_column(Boolean, default=False)
+    external_transaction_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40), default=now)
+
+class BankingBudget(Base):
+    __tablename__ = "banking_budgets"
+    __table_args__ = (UniqueConstraint("owner_workspace_id", "category", name="uq_banking_budget_category"),)
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: secrets.token_hex(16))
+    owner_workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    category: Mapped[str] = mapped_column(String(60))
+    budget_amount: Mapped[float] = mapped_column(Float)
+    period: Mapped[str] = mapped_column(String(20), default="monthly")
+    created_at: Mapped[str] = mapped_column(String(40), default=now)
+
+class BankingSecurityEvent(Base):
+    __tablename__ = "banking_security_events"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: secrets.token_hex(16))
+    owner_workspace_id: Mapped[str] = mapped_column(ForeignKey("workspaces.id"), index=True)
+    event_type: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[str] = mapped_column(String(40), default=now)
+
 def database(url):
     engine = create_engine(url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {})
     if url.startswith("sqlite"):
@@ -66,5 +111,26 @@ def database(url):
             connection.execute("PRAGMA foreign_keys=ON")
             connection.execute("PRAGMA busy_timeout=5000")
     Base.metadata.create_all(engine)
+    # Small in-place SQLite migrations keep existing demo databases usable.
+    if engine.dialect.name == "sqlite":
+        additions = {
+            "bank_accounts": {
+                "currency": "VARCHAR(8) NOT NULL DEFAULT 'MUR'",
+                "connection_status": "VARCHAR(20) NOT NULL DEFAULT 'connected'",
+                "consent_given": "BOOLEAN NOT NULL DEFAULT 1",
+                "last_synced_at": "VARCHAR(40)",
+                "created_at": "VARCHAR(40)",
+            },
+            "bank_transactions": {
+                "external_transaction_id": "VARCHAR(80)",
+                "created_at": "VARCHAR(40)",
+            },
+        }
+        with engine.begin() as connection:
+            for table, columns in additions.items():
+                existing = {column["name"] for column in inspect(engine).get_columns(table)}
+                for name, definition in columns.items():
+                    if name not in existing:
+                        connection.execute(text(f'ALTER TABLE "{table}" ADD COLUMN "{name}" {definition}'))
     return engine, sessionmaker(engine, expire_on_commit=False)
 

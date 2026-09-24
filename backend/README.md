@@ -22,6 +22,22 @@ The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It
 
 No database signup or installation is necessary. SQLite is provided with Python; `backend/data/trustline.db` is created automatically. It is ignored by Git. A synthetic live provider request was verified during setup; automated tests use mocked provider responses.
 
+## Banking sandbox
+
+The **Connect bank** page is a sandbox prototype. It never contacts a bank and never requests a bank password, PIN, OTP, CVV, full card number, or real account number. The mock provider is behind a `BankingProvider` interface, so a future Open Banking provider can be added without embedding provider logic in the React views. No real provider is implemented here.
+
+Before connecting a sandbox account, set `BANKING_ENCRYPTION_KEY` in `backend/.env` to a URL-safe base64 encoded 32-byte key. Generate one with:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+```
+
+The backend encrypts its mock provider token using AES-256-GCM. The account stores only a four digit mask; API responses never include the encrypted token. Banking records and category budgets are scoped to the authenticated workspace, matching the app's existing bearer-token ownership model. Consent is recorded on connection. The sandbox supports fictional banks, editable rule-categorized transactions, monthly category budgets, spending summaries, disconnect, and workspace-level banking data deletion.
+
+Banking requires a second **demo lock** after the existing workspace authentication. Unlock revalidates the active workspace bearer token; the server locks the banking endpoints after five minutes or when the user locks the section. This is a prototype privacy control, not bank authentication or production security. The overview and financial insights use the same backend summary calculation as the banking page. That calculation compares sandbox activity with the existing financial profile and keeps bank balances separate from goal savings; it never transfers money or changes goal allocations. Category budgets are optional demo budgets because the existing financial profile does not define category-level spending limits.
+
+The sandbox endpoints are under `/api/banking`: `/status`, `/unlock`, `/lock`, `/connect`, `/accounts`, `/sync`, `/transactions`, `/transactions/{id}/category`, `/budgets`, `/summary`, `/disconnect`, and `DELETE /data`. `Base.metadata.create_all` creates new tables; the local SQLite startup also applies small additive column migrations to older demo databases. Use `start-local.cmd` from the project root to run both services, then open **http://127.0.0.1:5173**. No real banking credentials should ever be used with this prototype. A real connection would require a vetted Open Banking provider, OAuth consent, managed key storage, compliance review, and professional security testing.
+
 ## Reinstalling on another computer
 
 Install Node.js 22 LTS and Python 3.13, then run:

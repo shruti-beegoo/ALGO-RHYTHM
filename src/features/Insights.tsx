@@ -18,7 +18,8 @@ import {
   SectionTitle,
   type FeatureProps,
 } from "../ui";
-export default function Insights({ plan, navigate }: FeatureProps) {
+import BankingSummaryCard from "./BankingSummaryCard";
+export default function Insights({ plan, navigate, workspaceToken }: FeatureProps & { workspaceToken?: string | null }) {
   const verifiedFacts = usePlanFacts(plan);
   const [tab, setTab] = useState("Future twin"),
     [id, setId] = useState(plan.goals[0]?.id ?? ""),
@@ -89,6 +90,7 @@ export default function Insights({ plan, navigate }: FeatureProps) {
           </button>
         ))}
       </div>
+      <BankingSummaryCard navigate={navigate} workspaceToken={workspaceToken} />
       <label className="field" style={{ maxWidth: 400 }}>
         <span>Your selected goal</span>
         <select value={id} onChange={(e) => setId(e.target.value)}>

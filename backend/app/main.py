@@ -1,4 +1,5 @@
 import secrets
+import os
 from contextlib import asynccontextmanager
 from typing import Annotated
 from fastapi import FastAPI, Depends, Header, HTTPException, Request
@@ -7,12 +8,15 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import select, update as sql_update
 from sqlalchemy.orm import Session
 from .config import Settings
-from .database import database, Workspace, Snapshot, digest
+from .database import (database, Workspace, Snapshot, digest, BankAccount,
+                       Transaction, BankingBudget, BankingSecurityEvent)
 from .schemas import Plan, PlanWrite, WorkspaceCreate, VersionRequest
 from .engine import calculate, required
 
 def create_app(settings=None, gateway=None):
     settings = settings or Settings()
+    if settings.banking_encryption_key:
+        os.environ.setdefault("BANKING_ENCRYPTION_KEY", settings.banking_encryption_key)
     engine, sessions = database(settings.database_url)
 
     @asynccontextmanager
@@ -105,6 +109,8 @@ def create_app(settings=None, gateway=None):
     # AI routes are registered separately to keep calculations independent.
     from .chat import register_chat
     register_chat(app, db, workspace)
+    from .banking import register_banking
+    register_banking(app, db, workspace)
     return app
 
 def state(ws):

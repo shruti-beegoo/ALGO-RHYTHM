@@ -46,6 +46,7 @@ Full setup, database details and limitations: [backend/README.md](backend/README
 - **Monthly Chamber synthesis:** one AI response considering daily living, commitments, mobility, wellbeing and goals/safety.
 - Current-plan explanations, before/after context, persisted conversation and plan history.
 - Future Twin, Butterfly Effect, purchase-time impact, discovery, Goal DNA, Reality Receipt and lightweight KidsMode.
+- **Sandbox banking prototype:** fictional account connection with explicit consent, masked account details, editable merchant categories, monthly spending budgets, privacy lock, and disconnect/delete controls. Banking activity contributes to a shared backend spending summary on Overview and Future & insights; goal allocations stay separate from bank balances. No real bank credentials, payments, or transfers are supported.
 - Text listing capture with confirmation. Screenshot OCR and PDF scanning are still future work.
 
 ## Database and data
