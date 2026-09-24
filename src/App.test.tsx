@@ -32,6 +32,8 @@ describe("connected local prototype", () => {
     start();
     expect(screen.getByRole("heading", { name: "My goals" })).toBeTruthy();
     expect(nav().queryByRole("button", { name: "Overview" })).toBeNull();
+    expect(nav().queryByRole("button", { name: "Life map" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Your life map" })).toBeTruthy();
     expect(screen.getByText("Available monthly surplus")).toBeTruthy();
     expect(screen.getByText(/Capacity Deficit:/)).toBeTruthy();
     expect(
@@ -134,8 +136,7 @@ describe("connected local prototype", () => {
       "trustline-plan",
       JSON.stringify({ ...seed, goals: [] }),
     );
-    const user = start();
-    await user.click(nav().getByRole("button", { name: "Life map" }));
+    start();
     expect(
       screen.getByRole("button", { name: "Create your first goal" }),
     ).toBeTruthy();

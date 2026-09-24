@@ -17,6 +17,7 @@ import { dateIn, futureCost, required } from "../engine";
 import { money, type Category, type Goal } from "../types";
 import { Empty, GoalIcon, NumberField, type FeatureProps } from "../ui";
 import GoalCard from "./GoalCard";
+import LifeMap from "./LifeMap";
 export default function Goals({
   plan,
   update,
@@ -327,6 +328,9 @@ export default function Goals({
               </div>
             ))}
         </div>
+      )}
+      {!!plan.goals.length && (
+        <LifeMap {...{ plan, update, notify, navigate }} embedded />
       )}
       {editing && (
         <div
