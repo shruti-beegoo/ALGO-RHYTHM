@@ -5228,3 +5228,86 @@ html {
 .app .panel:nth-child(2n)::after { right: auto; left: -72px; top: auto; bottom: -72px; background: linear-gradient(135deg, rgba(139,92,246,.08), rgba(45,212,191,.08)); }
 .app .panel > * { position: relative; }
 .dark .app .panel::after { background: linear-gradient(135deg, rgba(45,212,191,.12), rgba(245,158,11,.08)); }
+
+/* Goal artwork: fitted reference-style illustrations with the category icon retained. */
+.goal-cover-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  transition: transform .35s ease;
+}
+.enhanced-goal-card:hover .goal-cover-image { transform: scale(1.035); }
+.goal-cover::after {
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  right: 0;
+  bottom: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, rgba(4,35,33,.06), rgba(4,35,33,.82));
+}
+.goal-drag-handle,.goal-priority-badge,.goal-cover-icon,.goal-cover-copy { z-index: 2; }
+.goal-cover-icon { background: rgba(255,255,255,.9); color: #075b54; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+
+/* Light mode only: playful overview-inspired decorative shapes. */
+html:not(.dark) .app main {
+  background:
+    radial-gradient(circle at 94% 7%, rgba(127, 203, 177, .24), transparent 21rem),
+    radial-gradient(circle at 9% 38%, rgba(250, 194, 74, .17), transparent 19rem),
+    radial-gradient(circle at 72% 89%, rgba(157, 130, 225, .13), transparent 22rem),
+    linear-gradient(135deg, #fffdf7, #f8f4e9 54%, #eef6ed);
+}
+html:not(.dark) .app main::before { opacity: .68; border-color: rgba(7,91,84,.25); }
+html:not(.dark) .app main::after { opacity: .72; }
+html:not(.dark) .goals-page::before,
+html:not(.dark) .chamber-page::before,
+html:not(.dark) .dream-studio::before {
+  content: "";
+  position: absolute;
+  width: 105px;
+  height: 105px;
+  right: 3%;
+  top: 90px;
+  z-index: -1;
+  border-radius: 28% 72% 58% 42%;
+  background: linear-gradient(145deg, rgba(250,181,52,.24), rgba(255,225,151,.12));
+  transform: rotate(24deg);
+}
+html:not(.dark) .two-col > .panel:nth-child(odd),
+html:not(.dark) .three-col > .panel:nth-child(3n+1) { background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(230,244,235,.78)); }
+html:not(.dark) .two-col > .panel:nth-child(even),
+html:not(.dark) .three-col > .panel:nth-child(3n+2) { background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(255,242,207,.72)); }
+
+/* AI Chamber dark mode: every nested surface uses explicit readable contrast. */
+.dark .app .chamber-page .section-title h2 { color: #f2f5f3; }
+.dark .app .chamber-page .section-title p { color: #a9bbb5; }
+.dark .app .chamber-hero {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(245,158,11,.1), transparent 17rem),
+    radial-gradient(circle at 91% 78%, rgba(45,212,191,.1), transparent 19rem),
+    linear-gradient(135deg, #10211d, #132923);
+  border-color: rgba(45,212,191,.18);
+  box-shadow: 0 24px 65px rgba(0,0,0,.28);
+}
+.dark .app .chamber-kicker { color: #ffd978; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.2); }
+.dark .app .chamber-hero h3 { color: #f2f5f3; }
+.dark .app .chamber-hero-copy > p { color: #afc1bb; }
+.dark .app .chamber-consent { color: #dce7e3; background: #0b1916; border-color: rgba(45,212,191,.2); }
+.dark .app .chamber-consent input { accent-color: var(--brand-mint); }
+.dark .app .chamber-time-note { color: #8fa39e; }
+.dark .app .specialist-card { background: #182c27; border-color: rgba(45,212,191,.16); }
+.dark .app .specialist-card:hover { background: #1d342e; }
+.dark .app .specialist-card strong { color: #f2f5f3; }
+.dark .app .specialist-card p { color: #a9bbb5; }
+.dark .app .specialist-card svg { color: #fbbf24; }
+.dark .app .specialist-number { color: #739087; }
+.dark .app .chamber-result-heading h3 { color: #f2f5f3; }
+.dark .app .chamber-version { color: #73e5d4; background: rgba(45,212,191,.1); }
+.dark .app .finding-card { background: #12221e; }
+.dark .app .finding-card h4 { color: #f2f5f3; }.dark .app .finding-card p { color: #a9bbb5; }
+.dark .app .finding-action { color: #dce7e3; background: #182c27; }
+.dark .app .chamber-error { color: #ffd17a; background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.25); }

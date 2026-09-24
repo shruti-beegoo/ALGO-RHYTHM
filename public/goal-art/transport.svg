@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs><linearGradient id="s" y2="1"><stop stop-color="#8ed2ff"/><stop offset="1" stop-color="#f1f7f5"/></linearGradient><linearGradient id="car" x2="1"><stop stop-color="#eaf5ff"/><stop offset="1" stop-color="#7fb4dc"/></linearGradient></defs>
+  <rect width="800" height="600" fill="url(#s)"/><circle cx="580" cy="105" r="65" fill="#ffd66e"/>
+  <g fill="#a8c8dd"><path d="M470 230V85h48v145z"/><path d="M530 230V40h42v190z"/><path d="M590 230V110h55v120z"/><path d="M655 230V70h38v160z"/></g>
+  <path d="M0 390q180-80 370 15t430-12v207H0z" fill="#5aa265"/><path d="M-30 470q240-130 470 0t410-20" fill="none" stroke="#f3d4b3" stroke-width="150"/><path d="M-30 470q240-130 470 0t410-20" fill="none" stroke="#8895a5" stroke-width="110"/>
+  <g transform="translate(120 300)"><path d="M30 95l45-72h170l65 72z" fill="url(#car)" stroke="#203b54" stroke-width="7"/><rect y="85" width="340" height="90" rx="35" fill="url(#car)" stroke="#203b54" stroke-width="7"/><path d="M94 35h105l44 55H60z" fill="#315e7d"/><circle cx="74" cy="175" r="34" fill="#20303e"/><circle cx="270" cy="175" r="34" fill="#20303e"/><circle cx="74" cy="175" r="15" fill="#dce9ef"/><circle cx="270" cy="175" r="15" fill="#dce9ef"/></g>
+  <g transform="translate(575 300)"><circle cx="40" cy="135" r="42" fill="none" stroke="#21394e" stroke-width="9"/><circle cx="160" cy="135" r="42" fill="none" stroke="#21394e" stroke-width="9"/><path d="M40 135l48-78 38 78H40l78-43 42 43" fill="none" stroke="#f5a623" stroke-width="10"/><circle cx="104" cy="37" r="22" fill="#f5a623"/></g>
+</svg>

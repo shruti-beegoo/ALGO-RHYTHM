@@ -120,7 +120,7 @@ describe("connected local prototype", () => {
   });
   it("requires confirmation of extracted text goals", async () => {
     const user = start();
-    await user.click(nav().getByRole("button", { name: "Dream Studio" }));
+    await user.click(nav().getByRole("button", { name: "Beginner Mode" }));
     await user.type(
       screen.getByLabelText("Paste your listing or quotation"),
       "Work laptop\nPrice: Rs 38,000",
@@ -170,7 +170,7 @@ describe("connected local prototype", () => {
     expect(
       screen.getByRole("button", { name: "Download receipt" }),
     ).toBeTruthy();
-    await user.click(nav().getByRole("button", { name: "Dream Studio" }));
+    await user.click(nav().getByRole("button", { name: "Beginner Mode" }));
     expect(
       screen.getByRole("heading", { name: "A little wish. A bright future." }),
     ).toBeTruthy();

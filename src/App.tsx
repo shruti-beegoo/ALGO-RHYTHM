@@ -41,7 +41,7 @@ const nav = [
   ["marketplace", "SmartMatch", ShoppingBag],
   ["chamber", "AI Chamber", Sparkles],
   ["insights", "Future & insights", Lightbulb],
-  ["kids", "Dream Studio", Sprout],
+  ["kids", "Beginner Mode", Sprout],
   ["profile", "Financial profile", Settings2],
 ] as const;
 function WorkspaceApp({ onExit, dark, onTheme }: { onExit: () => void; dark: boolean; onTheme: () => void }) {
