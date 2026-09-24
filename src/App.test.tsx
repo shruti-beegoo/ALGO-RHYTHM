@@ -43,6 +43,12 @@ describe("connected local prototype", () => {
       screen.getAllByRole("button", { name: "Ask AI Coach" }),
     ).toHaveLength(3);
   });
+  it("persists the selected dark theme across the app", async () => {
+    const user = start();
+    await user.click(screen.getByRole("button", { name: "Use dark mode" }));
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem("trustline-theme")).toBe("dark");
+  });
   it("creates a goal from the goals page", async () => {
     const user = start();
     await user.click(screen.getByRole("button", { name: "New goal" }));
@@ -114,7 +120,7 @@ describe("connected local prototype", () => {
   });
   it("requires confirmation of extracted text goals", async () => {
     const user = start();
-    await user.click(nav().getByRole("button", { name: "Goal capture" }));
+    await user.click(nav().getByRole("button", { name: "Dream Studio" }));
     await user.type(
       screen.getByLabelText("Paste your listing or quotation"),
       "Work laptop\nPrice: Rs 38,000",
@@ -164,9 +170,9 @@ describe("connected local prototype", () => {
     expect(
       screen.getByRole("button", { name: "Download receipt" }),
     ).toBeTruthy();
-    await user.click(nav().getByRole("button", { name: "KidsMode" }));
+    await user.click(nav().getByRole("button", { name: "Dream Studio" }));
     expect(
-      screen.getByRole("heading", { name: "Every little bit gets you closer" }),
+      screen.getByRole("heading", { name: "A little wish. A bright future." }),
     ).toBeTruthy();
   });
   it("selects a SmartMatch option and preserves the monthly reserve", async () => {

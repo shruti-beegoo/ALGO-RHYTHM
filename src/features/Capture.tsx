@@ -8,7 +8,8 @@ export default function Capture({
   notify,
   navigate,
   token,
-}: FeatureProps) {
+  compact = false,
+}: FeatureProps & { compact?: boolean }) {
   const [text, setText] = useState(""),
     [name, setName] = useState(""),
     [price, setPrice] = useState(0),
@@ -46,19 +47,8 @@ export default function Capture({
   };
   return (
     <>
-      <SectionTitle
-        eyebrow="FROM AN IDEA TO A PLAN"
-        title="Capture your next goal"
-        description="Bring a listing into your plan, then confirm the details before anything is created."
-      />
-      <div className="notice">
-        <ScanLine size={18} />
-        <span>
-          Text capture demo: paste a listing or upload a small .txt quotation.
-          The parser recognises Rs or MUR prices. Screenshot OCR, PDF parsing
-          and AI extraction are future integrations.
-        </span>
-      </div>
+      {!compact && <SectionTitle eyebrow="FROM AN IDEA TO A PLAN" title="Capture your next goal" description="Paste a listing, review it and add it to your plan." />}
+      {compact && <div className="capture-mini-heading"><span className="eyebrow">GOAL CAPTURE</span><h2>Turn a find into a goal.</h2><p>Paste a quotation or upload a text file. You approve every detail.</p></div>}
       <div className="two-col">
         <Panel>
           <label className="field">

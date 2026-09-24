@@ -24,11 +24,15 @@ import {
   PieChart,
   HeartHandshake,
   Building2,
+  Moon,
+  Sun,
 } from "lucide-react";
 
 type LandingProps = {
   onLogin: () => void;
   onGuest: () => void;
+  dark: boolean;
+  onTheme: () => void;
 };
 
 function FinanceArtwork() {
@@ -117,7 +121,7 @@ function FinanceArtwork() {
   );
 }
 
-export default function Landing({ onLogin, onGuest }: LandingProps) {
+export default function Landing({ onLogin, onGuest, dark, onTheme }: LandingProps) {
   return (
     <div className="landing-page">
       <header className="landing-nav">
@@ -129,9 +133,15 @@ export default function Landing({ onLogin, onGuest }: LandingProps) {
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
         </nav>
-        <button className="landing-login" onClick={onLogin}>
-          Login <ArrowRight size={15} />
-        </button>
+        <div className="landing-nav-actions">
+          <button className="landing-theme-toggle" onClick={onTheme} aria-label={dark ? "Use light mode" : "Use dark mode"}>
+            {dark ? <Sun size={17} /> : <Moon size={17} />}
+            <span>{dark ? "Light" : "Dark"}</span>
+          </button>
+          <button className="landing-login" onClick={onLogin}>
+            Login <ArrowRight size={15} />
+          </button>
+        </div>
       </header>
 
       <main id="home" className="landing-hero">
