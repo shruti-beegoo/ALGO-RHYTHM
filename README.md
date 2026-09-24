@@ -42,13 +42,13 @@ Full setup, database details and limitations: [backend/README.md](backend/README
 - Income, expense categories, protected monthly reserve and deterministic affordability.
 - Life Map, goal conflicts, Safe/Balanced/Fast pathways and rescue targets.
 - What-if scenarios, price assumptions and one-off life shocks.
-- SmartMatch sample catalogue with whole-plan comparisons.
+- SmartMatch sample catalogue with backend-calculated whole-plan comparisons.
 - **A shared Gemini conversation** from Ask Trustline and contextual panels in Goals, Life Map, What-if Lab and SmartMatch.
 - **Natural-language scenarios:** review interpreted changes and constraints, verify their financial effect, then explicitly apply.
 - **Multi-perspective monthly Chamber:** one quota-friendly Gemini request produces four specialist findings, an orchestrated verdict and a What-if handoff.
 - Current-plan explanations, before/after context, persisted conversation and plan history.
-- Future Twin, Butterfly Effect, purchase-time impact, discovery, Goal DNA, Reality Receipt and lightweight KidsMode.
-- Text listing capture with confirmation. Screenshot OCR and PDF scanning are still future work.
+- Future Twin, Butterfly Effect, purchase-time impact, discovery, Goal DNA, backend-generated Reality Receipts and KidsMode calculations.
+- Backend text listing capture with confirmation. Screenshot OCR and PDF scanning are still future work.
 
 ## Database and data
 

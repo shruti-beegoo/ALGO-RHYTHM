@@ -11,6 +11,7 @@ import {
 import type { Category, Plan } from "./types";
 export type FeatureProps = {
   plan: Plan;
+  token: string | null;
   update: (plan: Plan, reason?: string) => void;
   notify: (message: string) => void;
   navigate: (page: string) => void;

@@ -11,6 +11,7 @@ import {
   summary,
 } from "../engine";
 import { money } from "../types";
+import { api } from "../api";
 import {
   Empty,
   NumberField,
@@ -18,12 +19,13 @@ import {
   SectionTitle,
   type FeatureProps,
 } from "../ui";
-export default function Insights({ plan, navigate }: FeatureProps) {
+export default function Insights({ plan, navigate, token, notify }: FeatureProps) {
   const verifiedFacts = usePlanFacts(plan);
   const [tab, setTab] = useState("Future twin"),
     [id, setId] = useState(plan.goals[0]?.id ?? ""),
     [extra, setExtra] = useState(500),
-    [purchase, setPurchase] = useState(5000);
+    [purchase, setPurchase] = useState(5000),
+    [exporting, setExporting] = useState(false);
   const goal = plan.goals.find((g) => g.id === id);
   if (!goal) return <Empty action={() => navigate("goals:new")} />;
   const row = verifiedFacts.allocations.find((r) => r.goal.id === id)!,
@@ -33,35 +35,25 @@ export default function Insights({ plan, navigate }: FeatureProps) {
       { ...goal, saved: Math.max(0, goal.saved - Math.max(0, purchase)) },
       row.amount,
     );
-  const receipt = [
-    "TRUSTLINE — REALITY RECEIPT",
-    new Date().toLocaleDateString("en-GB"),
-    goal.name,
-    "Sticker price: " + money(goal.target),
-    "Ownership allowance: " + money(goal.extras),
-    "Annual price-change assumption: " + goal.annualRate + "%",
-    "Horizon: " + goal.months + " months",
-    "Future planning target: " + money(futureCost(goal)),
-    "Already saved: " + money(goal.saved),
-    "Required monthly contribution: " + money(required(goal)),
-    "Priority-based allocation: " + money(row.amount),
-    "Protected monthly reserve: " + money(plan.profile.reserve),
-    "Projected date: " +
-      (row.eta === null ? "No feasible date" : dateIn(row.eta)),
-    "Whole-plan monthly funding gap: " + money(s.shortfall),
-    "Formula: (target + extras) * (1 + rate/100)^(months/12)",
-    "No investment return assumed. Prices and dates are scenarios, not forecasts.",
-    "Local demo. You stay in control.",
-  ].join("\n");
-  const exportReceipt = () => {
-    const url = URL.createObjectURL(
-      new Blob([receipt], { type: "text/plain;charset=utf-8" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "trustline-reality-receipt.txt";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const exportReceipt = async () => {
+    setExporting(true);
+    try {
+      const receipt = await api<{ filename: string; content: string }>(
+        `/tools/receipt/${encodeURIComponent(goal.id)}`,
+        token,
+      );
+      const url = URL.createObjectURL(new Blob([receipt.content], { type: "text/plain;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = receipt.filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify("Reality receipt generated from your saved database plan.");
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
   };
   const tabs = [
     "Future twin",
@@ -435,8 +427,8 @@ export default function Insights({ plan, navigate }: FeatureProps) {
               description="Keep a snapshot of the assumptions behind this decision."
             />
             <div className="inline-actions">
-              <button className="primary" onClick={exportReceipt}>
-                <Download size={15} /> Download receipt
+              <button className="primary" disabled={exporting} onClick={() => void exportReceipt()}>
+                <Download size={15} /> {exporting ? "Generating…" : "Download receipt"}
               </button>
               <button className="secondary" onClick={() => window.print()}>
                 <Printer size={15} /> Print

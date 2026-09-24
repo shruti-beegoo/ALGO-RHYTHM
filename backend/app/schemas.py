@@ -101,3 +101,25 @@ class ChatRequest(StrictModel):
 class VersionRequest(StrictModel):
     version: int = Field(ge=1)
 
+
+class CaptureRequest(StrictModel):
+    text: str = Field(min_length=1, max_length=10_000)
+
+
+class KidsCalculationRequest(StrictModel):
+    target: Annotated[float, Field(gt=0, le=1e9, allow_inf_nan=False)]
+    saved: Money
+    weekly_allowance: Money
+    save_percent: float = Field(ge=0, le=100, allow_inf_nan=False)
+    share_percent: float = Field(ge=0, le=100, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def valid_split(self):
+        if self.save_percent + self.share_percent > 100:
+            raise ValueError("Save and share percentages cannot exceed 100% together.")
+        return self
+
+
+class PreviewRequest(StrictModel):
+    plan: Plan
+

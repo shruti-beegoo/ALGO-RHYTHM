@@ -112,6 +112,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
   };
   const props = {
     plan,
+    token: connection.token,
     update,
     notify: setToast,
     navigate,
@@ -311,7 +312,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
               ) : page === "insights" ? (
                 <Insights {...props} />
               ) : page === "kids" ? (
-                <Kids />
+                <Kids {...props} />
               ) : page === "capture" ? (
                 <Capture {...props} />
               ) : (

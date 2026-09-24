@@ -78,7 +78,9 @@ The AI has no database tools, code execution or direct plan-writing permission. 
 
 ## Source of financial truth
 
-Python is authoritative for saved plans, chat context, scenario previews and applied results. Dashboard, Goals and Life Map use returned server facts when connected. Browser calculations remain for immediate unsaved/offline experiments and KidsMode. A cross-language test compares the Python engine with TypeScript over funded, unfunded, zero-capacity, high-rate and long-horizon cases.
+Python is authoritative for saved plans, chat context, scenario previews, applied results, SmartMatch comparisons, KidsMode verification, listing capture and Reality Receipt exports. Dashboard, Goals and Life Map use returned server facts when connected. Browser calculations remain only as immediate previews before a server-backed action. A cross-language test compares the Python engine with TypeScript over funded, unfunded, zero-capacity, high-rate and long-horizon cases.
+
+Authenticated utility endpoints are grouped under `/api/tools`: `POST /preview`, `POST /capture`, `POST /kids/calculate`, `GET /marketplace/{goal_id}` and `GET /receipt/{goal_id}`. They always load the caller's workspace and never modify it; plan-changing actions continue through the versioned workspace and scenario endpoints.
 
 The existing model uses constant monthly allocations, no investment return, price-change scenarios and a protected monthly reserve. It does not claim to forecast markets or track real bank balances.
 
