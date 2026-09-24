@@ -24,6 +24,11 @@ class ChamberVerdict(ChamberModel):
         return value if value.upper().startswith("SIMULATE THIS:") else f"SIMULATE THIS: {value}"
 
 
+class ChamberSynthesis(ChamberModel):
+    findings: list[AgentFinding]
+    verdict: ChamberVerdict
+
+
 class ChamberAnalysis(ChamberModel):
     findings: list[AgentFinding]
     verdict: ChamberVerdict

@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from ..chamber_schemas import AgentFinding, ChamberAnalysis, ChamberVerdict
+from ..chamber_schemas import AgentFinding, ChamberAnalysis, ChamberSynthesis, ChamberVerdict
 from ..config import Settings
 from ..database import Workspace
 from ..engine import calculate
@@ -62,38 +62,12 @@ class GeminiChamberClient:
     def __init__(self, settings: Settings, client: httpx.AsyncClient):
         self.settings = settings
         self.client = client
-        self._request_gate = asyncio.Lock()
-        self._next_request_at = 0.0
-
-    async def _wait_for_request_slot(self):
-        while True:
-            async with self._request_gate:
-                loop = asyncio.get_running_loop()
-                wait = self._next_request_at - loop.time()
-                if wait <= 0:
-                    self._next_request_at = loop.time() + self.settings.chamber_request_spacing
-                    return
-            await asyncio.sleep(wait)
-
-    async def _apply_quota_cooldown(self, response):
-        retry_seconds = 60.0
-        try:
-            details = response.json().get("error", {}).get("details", [])
-            delay = next((item.get("retryDelay") for item in details if item.get("retryDelay")), None)
-            match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)s", delay or "")
-            if match:
-                retry_seconds = min(60.0, max(1.0, float(match.group(1))))
-        except (ValueError, TypeError):
-            pass
-        async with self._request_gate:
-            loop = asyncio.get_running_loop()
-            self._next_request_at = max(self._next_request_at, loop.time() + retry_seconds)
 
     async def parse(self, system_prompt: str, data: dict, response_model: type[BaseModel]):
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.settings.gemini_model}:generateContent"
-        )
+        model_name = self.settings.gemini_model
+        def endpoint(model):
+            return f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        url = endpoint(model_name)
         body = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [
@@ -112,7 +86,6 @@ class GeminiChamberClient:
         }
         transient_statuses = (500, 502, 503, 504)
         for attempt in range(3):
-            await self._wait_for_request_slot()
             response = await self.client.post(
                 url,
                 headers={"x-goog-api-key": self.settings.gemini_api_key},
@@ -120,8 +93,31 @@ class GeminiChamberClient:
             )
             retryable = response.status_code in transient_statuses
             if response.status_code == 429:
-                retryable = True
-                await self._apply_quota_cooldown(response)
+                retryable = attempt == 0
+                retry_seconds = 15.0
+                try:
+                    details = response.json().get("error", {}).get("details", [])
+                    violations = [
+                        violation
+                        for item in details
+                        for violation in item.get("violations", [])
+                    ]
+                    daily_exhausted = any(
+                        "RequestsPerDayPerProjectPerModel" in violation.get("quotaId", "")
+                        for violation in violations
+                    )
+                    fallback = self.settings.chamber_fallback_model
+                    if daily_exhausted and fallback and fallback != model_name:
+                        model_name = fallback
+                        url = endpoint(model_name)
+                        retryable = True
+                        retry_seconds = 0
+                    delay = next((item.get("retryDelay") for item in details if item.get("retryDelay")), None)
+                    match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)s", delay or "")
+                    if match and retry_seconds:
+                        retry_seconds = min(60.0, max(1.0, float(match.group(1))))
+                except (ValueError, TypeError):
+                    pass
             if response.status_code == 200:
                 candidates = response.json().get("candidates", [])
                 finish_reason = candidates[0].get("finishReason") if candidates else None
@@ -133,10 +129,12 @@ class GeminiChamberClient:
                     )
             if not retryable or attempt == 2:
                 break
-            await asyncio.sleep(0.75 * (2 ** attempt))
+            await asyncio.sleep(
+                retry_seconds if response.status_code == 429 else 0.75 * (2 ** attempt)
+            )
         if response.status_code == 429:
             raise ChamberProviderError(
-                "Gemini's free quota remained unavailable after waiting for its retry window. Try again later."
+                "Gemini's free quota is exhausted for both Chamber models. Try again after the daily quota resets."
             )
         if response.status_code in (401, 403):
             raise ChamberConfigurationError(
@@ -235,6 +233,33 @@ safety buffer. Do not claim that any change has been applied."""
     )
 
 
+async def run_combined_chamber(
+    category_data: list[dict],
+    monthly_surplus: float,
+    goal_gap: float,
+    client: GeminiChamberClient,
+) -> ChamberSynthesis:
+    system_prompt = """You are the Trustline AI Chamber. Internally consider four distinct expert
+perspectives: Daily living; Commitments; Mobility; and Wellbeing & entertainment. Produce exactly
+one finding for each perspective, in that order, then synthesize them into one empathetic verdict.
+Each finding must use its exact supplied category name, contain a concise spending assessment,
+an attention flag and one practical action. Analyse only aggregate totals. Never invent transactions,
+merchants, trends or causes. Do not shame the user or treat wellbeing as an automatic cut target.
+Interpret monthly surplus and goal gap exactly as supplied; do not calculate or derive new amounts.
+The what-if recommendation must be one reversible scenario prefixed with 'SIMULATE THIS:'. Do not
+claim that a change has been applied. Return only the required structured JSON."""
+    return await client.parse(
+        system_prompt,
+        {
+            "specialist_categories": category_data,
+            "verified_monthly_surplus": monthly_surplus,
+            "verified_goal_gap": goal_gap,
+            "required_category_order": [item["category"] for item in category_data],
+        },
+        ChamberSynthesis,
+    )
+
+
 async def process_monthly_chamber(user_id: str, db: Session) -> ChamberAnalysis:
     settings = Settings()
     if not settings.gemini_api_key:
@@ -269,41 +294,34 @@ async def process_monthly_chamber(user_id: str, db: Session) -> ChamberAnalysis:
         async with asyncio.timeout(settings.chamber_timeout):
             async with httpx.AsyncClient(timeout=timeout) as http_client:
                 client = GeminiChamberClient(settings, http_client)
-                findings = list(
-                    await asyncio.gather(
-                        *[
-                            run_sub_agent(
-                                category_name,
-                                prompt,
-                                {
-                                    "monthly_total": category_totals[key],
-                                    "total_monthly_expenses": total_expenses,
-                                    "share_of_expenses_percent": round(
-                                        category_totals[key] / total_expenses * 100, 1
-                                    )
-                                    if total_expenses
-                                    else 0,
-                                    "data_scope": "Aggregate profile totals; no transaction history is available.",
-                                },
-                                client,
-                            )
-                            for category_name, prompt, key in SPECIALISTS
-                        ]
-                    )
-                )
-                verdict = await run_orchestrator(
-                    findings,
+                categories = [
+                    {
+                        "category": category_name,
+                        "focus": prompt,
+                        "monthly_total": category_totals[key],
+                        "total_monthly_expenses": total_expenses,
+                        "share_of_expenses_percent": round(
+                            category_totals[key] / total_expenses * 100, 1
+                        ) if total_expenses else 0,
+                        "data_scope": "Aggregate profile totals; no transaction history is available.",
+                    }
+                    for category_name, prompt, key in SPECIALISTS
+                ]
+                synthesis = await run_combined_chamber(
+                    categories,
                     facts["summary"]["capacity"],
                     facts["summary"]["shortfall"],
                     client,
                 )
+                findings = synthesis.findings
+                verdict = synthesis.verdict
     except ChamberConfigurationError:
         raise
     except ChamberProviderError:
         raise
     except (httpx.TimeoutException, TimeoutError) as exc:
         raise ChamberProviderError(
-            "The Chamber agents took too long to respond. Your financial plan is unchanged."
+            "The Chamber took too long to respond. Your financial plan is unchanged."
         ) from exc
     except (httpx.HTTPError, ValueError, KeyError, ValidationError) as exc:
         raise ChamberProviderError(

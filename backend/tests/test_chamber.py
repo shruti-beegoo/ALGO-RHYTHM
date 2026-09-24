@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import httpx
 
 from backend.app.config import Settings
-from backend.app.chamber_schemas import AgentFinding, ChamberAnalysis, ChamberVerdict
+from backend.app.chamber_schemas import AgentFinding, ChamberAnalysis, ChamberSynthesis, ChamberVerdict
 from backend.app.services import chamber as chamber_service
-from backend.app.services.chamber import GeminiChamberClient, run_orchestrator, run_sub_agent
+from backend.app.services.chamber import GeminiChamberClient, run_combined_chamber, run_orchestrator, run_sub_agent
 
 
 class FakeGeminiClient:
@@ -23,11 +23,23 @@ class FakeGeminiClient:
                 requires_attention=False,
                 suggested_action="Compare the total with next month's figure.",
             )
-        return ChamberVerdict(
+        verdict = ChamberVerdict(
             monthly_summary="Your categories leave some room for your goals.",
             trade_off_explanation="A small living-cost change could preserve wellbeing while reducing the supplied goal gap.",
             suggested_whatif_scenario="SIMULATE THIS: Reduce daily living by Rs 500 for one month.",
         )
+        if response_model is ChamberSynthesis:
+            findings = [
+                AgentFinding(
+                    category=name,
+                    finding_summary="The supplied total is ready for a balanced review.",
+                    requires_attention=False,
+                    suggested_action="Compare this category next month.",
+                )
+                for name in ("Daily living", "Commitments", "Mobility", "Wellbeing & entertainment")
+            ]
+            return ChamberSynthesis(findings=findings, verdict=verdict)
+        return verdict
 
 
 def test_gemini_chamber_request_uses_structured_schema_and_backend_key():
@@ -113,6 +125,38 @@ def test_gemini_chamber_honors_quota_retry_window():
 
     assert asyncio.run(request()).category == "Daily living"
     assert len(calls) == 2
+
+
+def test_gemini_chamber_uses_flash_lite_when_daily_model_quota_is_exhausted():
+    models = []
+
+    def handle(request):
+        models.append(request.url.path)
+        if "gemini-3.5-flash-lite" not in request.url.path:
+            return httpx.Response(429, json={"error": {"details": [{
+                "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}],
+            }]}})
+        payload = {
+            "category": "Mobility",
+            "finding_summary": "The supplied total is ready for review.",
+            "requires_attention": False,
+            "suggested_action": "Compare this category next month.",
+        }
+        return httpx.Response(200, json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": json.dumps(payload)}]}
+        }]})
+
+    async def request():
+        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
+            return await GeminiChamberClient(settings, http_client).parse(
+                "Analyse safely.", {"monthly_total": 4500}, AgentFinding
+            )
+
+    assert asyncio.run(request()).category == "Mobility"
+    assert "gemini-3.5-flash" in models[0]
+    assert "gemini-3.5-flash-lite" in models[1]
 
 
 def test_gemini_chamber_retries_truncated_structured_response_with_more_tokens():
@@ -210,6 +254,17 @@ def test_orchestrator_uses_structured_gemini_response_and_verified_numbers():
     assert response_model is ChamberVerdict
     assert data["verified_monthly_surplus"] == 18000
     assert result.suggested_whatif_scenario.startswith("SIMULATE THIS:")
+
+
+def test_combined_chamber_returns_four_perspectives_in_one_call():
+    client = FakeGeminiClient()
+    categories = [{"category": name, "monthly_total": 1000} for name in (
+        "Daily living", "Commitments", "Mobility", "Wellbeing & entertainment"
+    )]
+    result = asyncio.run(run_combined_chamber(categories, 18000, 7562, client))
+    assert len(client.calls) == 1
+    assert len(result.findings) == 4
+    assert client.calls[0][2] is ChamberSynthesis
 
 
 def test_chamber_endpoint_requires_workspace(client):

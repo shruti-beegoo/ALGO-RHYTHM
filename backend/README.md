@@ -9,9 +9,9 @@ The backend is implemented with **Python + FastAPI + Pydantic + SQLAlchemy**. It
    ```dotenv
    GEMINI_API_KEY=your_key_here
    GEMINI_MODEL=gemini-3.5-flash
+   CHAMBER_FALLBACK_MODEL=gemini-3.5-flash-lite
    AI_TIMEOUT=90
    CHAMBER_TIMEOUT=150
-   CHAMBER_REQUEST_SPACING=12
    DATABASE_URL=sqlite:///backend/data/trustline.db
    ```
    Never put the key in a `VITE_` variable, frontend file, screenshot, chat message or Git commit.
@@ -61,7 +61,7 @@ This is **persistent local workspace access, not user registration or production
 
 ## How AI works
 
-AI Chamber sends four aggregate monthly categories to four concurrent Gemini specialist calls. Their strict structured findings, the Python-calculated surplus and the goal gap then go to a Gemini orchestrator call. The model does not receive database access or write permissions, and the orchestrator interprets the supplied figures without recalculating them. The Chamber uses the same configured Gemini model and API key as the chatbot.
+AI Chamber sends four aggregate monthly categories, the Python-calculated surplus and the goal gap in one quota-friendly Gemini request. Its structured response contains four specialist findings and one orchestrated verdict. The model does not receive database access or write permissions and is instructed to interpret the supplied figures without recalculating them. The Chamber uses the same configured Gemini model and API key as the chatbot.
 
 1. The backend loads the current plan and recalculates it in Python.
 2. It sends the question, a bounded recent conversation, relevant plan context and verified facts to Gemini. SmartMatch adds financially evaluated sample catalogue alternatives.

@@ -45,7 +45,7 @@ Full setup, database details and limitations: [backend/README.md](backend/README
 - SmartMatch sample catalogue with whole-plan comparisons.
 - **A shared Gemini conversation** from Ask Trustline and contextual panels in Goals, Life Map, What-if Lab and SmartMatch.
 - **Natural-language scenarios:** review interpreted changes and constraints, verify their financial effect, then explicitly apply.
-- **Multi-agent monthly Chamber:** four concurrent Gemini specialists analyze aggregate category totals, followed by a Gemini orchestrator verdict and a What-if handoff.
+- **Multi-perspective monthly Chamber:** one quota-friendly Gemini request produces four specialist findings, an orchestrated verdict and a What-if handoff.
 - Current-plan explanations, before/after context, persisted conversation and plan history.
 - Future Twin, Butterfly Effect, purchase-time impact, discovery, Goal DNA, Reality Receipt and lightweight KidsMode.
 - Text listing capture with confirmation. Screenshot OCR and PDF scanning are still future work.

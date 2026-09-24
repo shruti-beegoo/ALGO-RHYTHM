@@ -51,7 +51,7 @@ export default function Chamber({ navigate }: FeatureProps) {
 
   return (
     <div className="chamber-page">
-      <SectionTitle eyebrow="FOUR PERSPECTIVES. ONE CLEAR VERDICT." title="Your monthly AI Chamber" description="Four financial specialists review the category totals in your saved profile at the same time. A fifth agent turns their findings into one practical, balanced next step." />
+      <SectionTitle eyebrow="FOUR PERSPECTIVES. ONE CLEAR VERDICT." title="Your monthly AI Chamber" description="Four financial perspectives review the category totals in your saved profile. The Chamber turns their findings into one practical, balanced next step." />
       <section className="chamber-hero">
         <div className="chamber-hero-copy">
           <span className="chamber-kicker"><Sparkles size={15} /> Multi-agent analysis</span>
@@ -67,7 +67,7 @@ export default function Chamber({ navigate }: FeatureProps) {
             {busy ? <RefreshCw className="spin" size={18} /> : <Sparkles size={18} />}
             {busy ? `Specialists are reviewing · ${elapsed}s` : analysis ? "Run a fresh review" : "Open the Chamber"}
           </button>
-          <small className="chamber-time-note">A complete review can take up to three minutes. Keep this page open.</small>
+          <small className="chamber-time-note">One Gemini request produces the complete review. It can take up to two minutes.</small>
         </div>
         <div className="specialist-grid">
           {specialists.map(([name, description, Icon], index) => (
