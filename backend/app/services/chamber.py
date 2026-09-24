@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -61,6 +62,32 @@ class GeminiChamberClient:
     def __init__(self, settings: Settings, client: httpx.AsyncClient):
         self.settings = settings
         self.client = client
+        self._request_gate = asyncio.Lock()
+        self._next_request_at = 0.0
+
+    async def _wait_for_request_slot(self):
+        while True:
+            async with self._request_gate:
+                loop = asyncio.get_running_loop()
+                wait = self._next_request_at - loop.time()
+                if wait <= 0:
+                    self._next_request_at = loop.time() + self.settings.chamber_request_spacing
+                    return
+            await asyncio.sleep(wait)
+
+    async def _apply_quota_cooldown(self, response):
+        retry_seconds = 60.0
+        try:
+            details = response.json().get("error", {}).get("details", [])
+            delay = next((item.get("retryDelay") for item in details if item.get("retryDelay")), None)
+            match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)s", delay or "")
+            if match:
+                retry_seconds = min(60.0, max(1.0, float(match.group(1))))
+        except (ValueError, TypeError):
+            pass
+        async with self._request_gate:
+            loop = asyncio.get_running_loop()
+            self._next_request_at = max(self._next_request_at, loop.time() + retry_seconds)
 
     async def parse(self, system_prompt: str, data: dict, response_model: type[BaseModel]):
         url = (
@@ -85,12 +112,16 @@ class GeminiChamberClient:
         }
         transient_statuses = (500, 502, 503, 504)
         for attempt in range(3):
+            await self._wait_for_request_slot()
             response = await self.client.post(
                 url,
                 headers={"x-goog-api-key": self.settings.gemini_api_key},
                 json=body,
             )
             retryable = response.status_code in transient_statuses
+            if response.status_code == 429:
+                retryable = True
+                await self._apply_quota_cooldown(response)
             if response.status_code == 200:
                 candidates = response.json().get("candidates", [])
                 finish_reason = candidates[0].get("finishReason") if candidates else None
@@ -105,7 +136,7 @@ class GeminiChamberClient:
             await asyncio.sleep(0.75 * (2 ** attempt))
         if response.status_code == 429:
             raise ChamberProviderError(
-                "Gemini's free quota is temporarily exhausted. Wait a moment and try again."
+                "Gemini's free quota remained unavailable after waiting for its retry window. Try again later."
             )
         if response.status_code in (401, 403):
             raise ChamberConfigurationError(

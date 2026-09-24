@@ -49,7 +49,7 @@ def test_gemini_chamber_request_uses_structured_schema_and_backend_key():
         }]})
 
     async def request():
-        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        settings = Settings(_env_file=None, gemini_api_key="test-key", chamber_request_spacing=0)
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
             client = GeminiChamberClient(settings, http_client)
             return await client.parse("Analyse safely.", {"monthly_total": 1000}, AgentFinding)
@@ -75,7 +75,7 @@ def test_gemini_chamber_retries_brief_provider_failure():
         }]})
 
     async def request():
-        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        settings = Settings(_env_file=None, gemini_api_key="test-key", chamber_request_spacing=0)
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
             return await GeminiChamberClient(settings, http_client).parse(
                 "Analyse safely.", {"monthly_total": 4500}, AgentFinding
@@ -83,6 +83,36 @@ def test_gemini_chamber_retries_brief_provider_failure():
 
     assert asyncio.run(request()).category == "Mobility"
     assert len(calls) == 3
+
+
+def test_gemini_chamber_honors_quota_retry_window():
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        if len(calls) == 1:
+            return httpx.Response(429, json={"error": {"details": [
+                {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "0s"}
+            ]}})
+        payload = {
+            "category": "Daily living",
+            "finding_summary": "The supplied total is ready for review.",
+            "requires_attention": False,
+            "suggested_action": "Compare the category next month.",
+        }
+        return httpx.Response(200, json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": json.dumps(payload)}]}
+        }]})
+
+    async def request():
+        settings = Settings(_env_file=None, gemini_api_key="test-key", chamber_request_spacing=0)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
+            return await GeminiChamberClient(settings, http_client).parse(
+                "Analyse safely.", {"monthly_total": 10000}, AgentFinding
+            )
+
+    assert asyncio.run(request()).category == "Daily living"
+    assert len(calls) == 2
 
 
 def test_gemini_chamber_retries_truncated_structured_response_with_more_tokens():
@@ -106,7 +136,7 @@ def test_gemini_chamber_retries_truncated_structured_response_with_more_tokens()
         }]})
 
     async def request():
-        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        settings = Settings(_env_file=None, gemini_api_key="test-key", chamber_request_spacing=0)
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
             return await GeminiChamberClient(settings, http_client).parse(
                 "Analyse safely.", {"monthly_total": 16000}, AgentFinding
@@ -133,7 +163,7 @@ def test_gemini_chamber_repairs_invalid_structured_json_once():
         }]})
 
     async def request():
-        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        settings = Settings(_env_file=None, gemini_api_key="test-key", chamber_request_spacing=0)
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
             return await GeminiChamberClient(settings, http_client).parse(
                 "Analyse safely.", {"monthly_total": 2500}, AgentFinding

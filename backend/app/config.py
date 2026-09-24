@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///" + (ROOT / "data" / "trustline.db").as_posix()
     ai_timeout: float = Field(default=90, ge=15, le=180)
     chamber_timeout: float = Field(default=150, ge=15, le=180)
+    chamber_request_spacing: float = Field(default=12, ge=0, le=30)
     chat_per_minute: int = 10
 
 
