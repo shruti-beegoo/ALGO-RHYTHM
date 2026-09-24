@@ -1,5 +1,3 @@
-import re
-
 from pydantic import BaseModel, ConfigDict, field_validator
 
 
@@ -12,14 +10,6 @@ class AgentFinding(ChamberModel):
     finding_summary: str
     requires_attention: bool
     suggested_action: str
-
-    @field_validator("finding_summary")
-    @classmethod
-    def two_or_three_sentences(cls, value: str) -> str:
-        sentences = [part for part in re.split(r"(?<=[.!?])\s+", value.strip()) if part]
-        if not 2 <= len(sentences) <= 3:
-            raise ValueError("finding_summary must contain two or three sentences")
-        return value
 
 
 class ChamberVerdict(ChamberModel):

@@ -134,7 +134,36 @@ class GeminiChamberClient:
             for part in candidates[0].get("content", {}).get("parts", [])
             if not part.get("thought")
         )
-        return response_model.model_validate_json(text)
+        try:
+            return response_model.model_validate_json(text)
+        except ValidationError:
+            correction = dict(body)
+            correction["systemInstruction"] = {
+                "parts": [{
+                    "text": system_prompt
+                    + " Your previous response did not match the required JSON schema. Return only complete JSON with every required field."
+                }]
+            }
+            response = await self.client.post(
+                url,
+                headers={"x-goog-api-key": self.settings.gemini_api_key},
+                json=correction,
+            )
+            if response.status_code != 200:
+                raise ChamberProviderError(
+                    "Gemini could not repair an incomplete Chamber response. Please retry."
+                )
+            candidates = response.json().get("candidates", [])
+            if not candidates or candidates[0].get("finishReason") not in (None, "STOP"):
+                raise ChamberProviderError(
+                    "Gemini could not repair an incomplete Chamber response. Please retry."
+                )
+            repaired_text = "".join(
+                part.get("text", "")
+                for part in candidates[0].get("content", {}).get("parts", [])
+                if not part.get("thought")
+            )
+            return response_model.model_validate_json(repaired_text)
 
 
 async def run_sub_agent(

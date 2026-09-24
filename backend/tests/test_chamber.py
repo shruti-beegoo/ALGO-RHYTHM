@@ -116,6 +116,34 @@ def test_gemini_chamber_retries_truncated_structured_response_with_more_tokens()
     assert output_limits == [3500, 5000]
 
 
+def test_gemini_chamber_repairs_invalid_structured_json_once():
+    prompts = []
+
+    def handle(request):
+        body = json.loads(request.content)
+        prompts.append(body["systemInstruction"]["parts"][0]["text"])
+        payload = {} if len(prompts) == 1 else {
+            "category": "Wellbeing",
+            "finding_summary": "The supplied wellbeing total deserves balanced review.",
+            "requires_attention": False,
+            "suggested_action": "Protect essential wellbeing spending.",
+        }
+        return httpx.Response(200, json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": json.dumps(payload)}]}
+        }]})
+
+    async def request():
+        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
+            return await GeminiChamberClient(settings, http_client).parse(
+                "Analyse safely.", {"monthly_total": 2500}, AgentFinding
+            )
+
+    assert asyncio.run(request()).category == "Wellbeing"
+    assert len(prompts) == 2
+    assert "did not match" in prompts[1]
+
+
 def test_specialist_uses_structured_gemini_response():
     client = FakeGeminiClient()
     result = asyncio.run(run_sub_agent("Mobility", "Analyse mobility.", {"monthly_total": 4500}, client))
@@ -124,6 +152,16 @@ def test_specialist_uses_structured_gemini_response():
     assert "pre-calculated" in prompt
     assert data["verified_monthly_data"]["monthly_total"] == 4500
     assert response_model is AgentFinding
+
+
+def test_agent_finding_accepts_concise_provider_summary():
+    finding = AgentFinding(
+        category="Mobility",
+        finding_summary="The supplied mobility total appears manageable.",
+        requires_attention=False,
+        suggested_action="Compare it with next month.",
+    )
+    assert finding.category == "Mobility"
 
 
 def test_orchestrator_uses_structured_gemini_response_and_verified_numbers():
