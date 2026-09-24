@@ -114,9 +114,9 @@ export default function Goals({
         <div className="goals-header-actions">
           <button
             className="secondary goal-import-button"
-            onClick={() => navigate("capture")}
+            onClick={() => navigate("kids")}
           >
-            <Camera size={16} /> Import Goal Screenshot
+            <Camera size={16} /> Kids wish builder
           </button>
           <button
             className="primary"

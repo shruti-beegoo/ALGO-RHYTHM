@@ -35,7 +35,7 @@ describe("connected local prototype", () => {
     expect(screen.getByText("Available monthly surplus")).toBeTruthy();
     expect(screen.getByText(/Capacity Deficit:/)).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Import Goal Screenshot" }),
+      screen.getByRole("button", { name: "Kids wish builder" }),
     ).toBeTruthy();
     expect(
       screen.getAllByRole("button", { name: "Ask AI Coach" }),
@@ -110,24 +110,59 @@ describe("connected local prototype", () => {
       p.goals.reduce((n: number, g: { saved: number }) => n + g.saved, 0),
     ).toBe(315000);
   });
-  it("requires confirmation of extracted text goals", async () => {
+  it("captures a kids wish only after review and keeps the adult plan unchanged", async () => {
     const user = start();
-    await user.click(nav().getByRole("button", { name: "Goal capture" }));
+    const adultPlan = localStorage.getItem("trustline-plan");
+    await user.click(nav().getByRole("button", { name: "KidsMode" }));
+    expect(nav().queryByRole("button", { name: "Goal capture" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Add my wish" }));
+    await user.click(screen.getByText("Have a listing? Paste it here"));
     await user.type(
-      screen.getByLabelText("Paste your listing or quotation"),
-      "Work laptop\nPrice: Rs 38,000",
+      screen.getByLabelText("Paste a listing"),
+      "My telescope\nPrice: Rs 3,800",
     );
     await user.click(
-      screen.getByRole("button", { name: "Review extracted details" }),
+      screen.getByRole("button", { name: "Find name and price" }),
     );
     expect(
-      (screen.getByLabelText("Confirm target price (Rs)") as HTMLInputElement)
+      (screen.getByLabelText("Wish price (Rs)") as HTMLInputElement).value,
+    ).toBe("3800");
+    expect(screen.queryByRole("heading", { name: "My telescope" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Save my wish" }));
+    expect(screen.getByRole("heading", { name: "My telescope" })).toBeTruthy();
+    expect(localStorage.getItem("trustline-plan")).toBe(adultPlan);
+    await user.click(nav().getByRole("button", { name: "My goals" }));
+    await user.click(nav().getByRole("button", { name: "KidsMode" }));
+    expect(screen.getByRole("heading", { name: "My telescope" })).toBeTruthy();
+    expect(
+      (screen.getByLabelText("I've already saved (Rs)") as HTMLInputElement)
         .value,
-    ).toBe("38000");
-    await user.click(
-      screen.getByRole("button", { name: "Confirm and create goal" }),
+    ).toBe("0");
+  });
+  it("requires manual price review for ambiguous listings and cancel preserves the wish", async () => {
+    localStorage.setItem("trustline-kids-wish", "invalid json");
+    const user = start();
+    await user.click(nav().getByRole("button", { name: "KidsMode" }));
+    await user.click(screen.getByRole("button", { name: "Add my wish" }));
+    await user.click(screen.getByText("Have a listing? Paste it here"));
+    await user.type(
+      screen.getByLabelText("Paste a listing"),
+      "Bicycle Rs 6000 delivery Rs 500",
     );
-    expect(screen.getByRole("heading", { name: "Work laptop" })).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Find name and price" }),
+    );
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Save my wish",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(
+      screen.getByRole("heading", { name: "My new bicycle" }),
+    ).toBeTruthy();
   });
   it("shows friendly empty states for an empty plan", async () => {
     localStorage.setItem(
@@ -165,7 +200,7 @@ describe("connected local prototype", () => {
     ).toBeTruthy();
     await user.click(nav().getByRole("button", { name: "KidsMode" }));
     expect(
-      screen.getByRole("heading", { name: "Every little bit gets you closer" }),
+      screen.getByRole("heading", { name: "A little wish. A bright future." }),
     ).toBeTruthy();
   });
   it("selects a SmartMatch option and preserves the monthly reserve", async () => {

@@ -63,8 +63,8 @@ export default function Roadmap() {
         <span>
           Available now: goal planning, priorities, Life Map, conflicts, reserve
           protection, pathways, rescue, what-if scenarios, sample SmartMatch,
-          Gemini conversations and verified scenarios, future tools, text goal
-          capture and KidsMode.
+          Gemini conversations and verified scenarios, future tools and KidsMode
+          with wish capture.
         </span>
       </div>
       <div className="three-col roadmap-grid">

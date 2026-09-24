@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   Sparkles,
   Settings2,
-  ScanLine,
   ChevronRight,
   Menu,
   X,
@@ -31,7 +30,6 @@ import Marketplace from "./features/Marketplace";
 import Chamber from "./features/Chamber";
 import Insights from "./features/Insights";
 import Kids from "./features/Kids";
-import Capture from "./features/Capture";
 import Roadmap from "./features/Roadmap";
 import Landing from "./Landing";
 import Auth from "./Auth";
@@ -44,7 +42,6 @@ const nav = [
   ["marketplace", "SmartMatch", ShoppingBag],
   ["chamber", "AI Chamber", Sparkles],
   ["insights", "Future & insights", Lightbulb],
-  ["capture", "Goal capture", ScanLine],
   ["kids", "KidsMode", Sprout],
   ["profile", "Financial profile", Settings2],
 ] as const;
@@ -311,7 +308,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
               ) : page === "kids" ? (
                 <Kids />
               ) : page === "capture" ? (
-                <Capture {...props} />
+                <Kids />
               ) : (
                 <Roadmap />
               )}

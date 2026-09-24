@@ -1,0 +1,325 @@
+.vision-card.kids-adventure {
+  background:
+    radial-gradient(circle at 85% 20%, #fff4b4 0, transparent 42%),
+    linear-gradient(125deg, #ffe992, #ffd34e);
+  color: #493419;
+  border: 1px solid #edc44b;
+}
+.kids-adventure .hero-copy {
+  max-width: 75%;
+}
+.kids-adventure .hero-copy h2 {
+  color: #493419;
+}
+.kids-adventure .hero-copy p {
+  color: #61491f;
+}
+.kids-adventure .pill.light {
+  background: #fff5c9;
+  color: #654613;
+}
+.kids-adventure .live-dot {
+  background: #b87716;
+}
+.kids-adventure .hero-copy button {
+  background: #493419;
+  color: #fff5d3;
+  box-shadow: 0 4px 0 #c89932;
+}
+.kids-adventure .hero-copy button:hover {
+  background: #65491f;
+}
+.kids-adventure .hero-copy button:focus-visible {
+  outline: 3px solid #493419;
+  outline-offset: 4px;
+}
+.kids-adventure-art {
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  width: 180px;
+  height: 225px;
+  pointer-events: none;
+}
+.kids-piggy {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 145px;
+  height: 145px;
+  display: grid;
+  place-items: center;
+  border-radius: 48% 52% 42% 58%;
+  background: #fff1ae;
+  border: 2px dashed #c99b2a;
+  transform: rotate(-9deg);
+}
+.kids-piggy svg {
+  width: 98px;
+  height: 98px;
+  color: #9a541d;
+  stroke-width: 1.5;
+}
+.kids-coin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  border: 3px solid #bc8118;
+  background: #ffe489;
+  color: #775015;
+  box-shadow: 3px 4px 0 #e9b52b;
+  font-weight: 800;
+  font-size: 14px;
+}
+.kids-coin-one {
+  right: 45px;
+  top: 10px;
+  transform: rotate(12deg);
+}
+.kids-coin-two {
+  left: 3px;
+  top: 65px;
+  transform: rotate(-18deg);
+}
+.kids-star {
+  position: absolute;
+  font-size: 28px;
+  color: #9a6415;
+}
+.kids-star-one {
+  right: 0;
+  top: 45px;
+}
+.kids-star-two {
+  left: 30px;
+  top: 8px;
+  font-size: 20px;
+}
+@media (max-width: 1100px) {
+  .kids-adventure-art {
+    right: -18px;
+    opacity: 0.35;
+  }
+  .kids-adventure .hero-copy {
+    max-width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .kids-adventure-art {
+    width: 120px;
+    right: -20px;
+    bottom: -30px;
+    opacity: 0.22;
+  }
+}
+/* A playful page canvas, isolated from the adult planning screens. */
+.kids-page {
+  position: relative;
+  isolation: isolate;
+  padding: 12px 0;
+  background:
+    radial-gradient(
+      ellipse 110px 85px at 97% 4%,
+      #eee6fc 98%,
+      transparent 100%
+    ),
+    radial-gradient(circle 58px at 3% 43%, #ffe4cf 98%, transparent 100%),
+    radial-gradient(
+      ellipse 130px 90px at 94% 85%,
+      #e2edce 98%,
+      transparent 100%
+    );
+}
+.kids-page::before {
+  content: "";
+  position: absolute;
+  top: 55%;
+  left: 45%;
+  width: 55px;
+  height: 55px;
+  border: 12px solid #f2d77b;
+  border-radius: 18px;
+  transform: rotate(22deg);
+  z-index: -1;
+  pointer-events: none;
+}
+.kids-page .welcome {
+  gap: 20px;
+}
+.kids-page .welcome h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.2;
+}
+.kids-page .welcome p,
+.kids-page .section-title p,
+.kids-page .hero-copy p {
+  font-size: 15px;
+  line-height: 1.7;
+}
+.kids-page .eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.2px;
+}
+.kids-page .panel {
+  border-radius: 20px;
+  padding: clamp(20px, 2.5vw, 30px);
+  min-width: 0;
+}
+.kids-page > .panel {
+  margin: 22px 0;
+}
+.kids-page .vision-card {
+  border-radius: 22px;
+}
+.kids-page .hero-copy {
+  padding: 30px;
+}
+.kids-page .hero-copy h2 {
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.2;
+}
+.kids-page .pill.light {
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  white-space: normal;
+}
+.kids-page .primary,
+.kids-page .secondary,
+.kids-page .hero-copy button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 12px 18px;
+  border-radius: 12px;
+}
+.kids-page .field {
+  margin-bottom: 20px;
+}
+.kids-page .field > span,
+.kids-page .range-label {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.kids-page .field input,
+.kids-page .field textarea {
+  font-size: 16px;
+  min-height: 46px;
+  border-radius: 10px;
+}
+.kids-page .panel h3 {
+  font-size: 21px;
+  line-height: 1.4;
+}
+.kids-page .panel h2 {
+  font-size: 26px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.kids-page .muted {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.kids-page > .muted {
+  margin: 16px 0 24px;
+}
+.kids-page .health-card {
+  display: block;
+  background: #fffdf5;
+}
+.kids-page .health-card > p,
+.kids-page .health-row {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.kids-page .big-money {
+  font-size: clamp(28px, 3vw, 38px);
+  overflow-wrap: anywhere;
+}
+.kids-page .big-money span {
+  font-size: 14px;
+}
+.kids-page .health-row {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.kids-page .kids-pocket-money {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.kids-page .checkpoint {
+  padding: 16px 10px;
+  border-radius: 16px;
+  min-width: 0;
+}
+.kids-page .checkpoint:nth-child(1) {
+  background: #eaf2de;
+}
+.kids-page .checkpoint:nth-child(2) {
+  background: #fff0ce;
+}
+.kids-page .checkpoint:nth-child(3) {
+  background: #f1e9fb;
+}
+.kids-page .checkpoint small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.kids-page .checkpoint strong {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.kids-page .chat-answer {
+  font-size: 15px;
+  line-height: 1.7;
+  padding: 20px;
+  border-radius: 16px;
+}
+.kids-page details {
+  margin-bottom: 22px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #fff7de;
+}
+.kids-page summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+.kids-page details[open] summary {
+  margin-bottom: 16px;
+}
+.kids-page input[type="range"] {
+  min-height: 32px;
+}
+@media (max-width: 1100px) {
+  .kids-page .two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .kids-page .welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .kids-page .hero-copy {
+    padding: 24px 20px;
+  }
+  .kids-page .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kids-page .kids-pocket-money {
+    gap: 6px;
+  }
+  .kids-page .checkpoint {
+    padding: 12px 6px;
+  }
+  .kids-page .checkpoint strong {
+    font-size: 16px;
+  }
+  .kids-page .panel {
+    padding: 20px 16px;
+  }
+}

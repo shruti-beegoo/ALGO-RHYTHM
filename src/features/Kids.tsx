@@ -1,15 +1,90 @@
-﻿import { useState, type CSSProperties } from "react";
-import { Sprout, Heart, Wallet, PiggyBank } from "lucide-react";
+﻿import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Sprout, Heart, Wallet, PiggyBank, Plus } from "lucide-react";
 import { completion } from "../engine";
 import { money, type Goal } from "../types";
 import { NumberField, Panel, SectionTitle } from "../ui";
+import "./Kids.css";
+const storageKey = "trustline-kids-wish";
+function readWish() {
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (
+      value &&
+      typeof value.name === "string" &&
+      value.name.trim() &&
+      value.name.length <= 60 &&
+      ["target", "saved", "allowance", "savePct", "sharePct"].every(
+        (k) =>
+          typeof value[k] === "number" &&
+          Number.isFinite(value[k]) &&
+          value[k] >= 0 &&
+          value[k] <= 1e9,
+      ) &&
+      value.target > 0 &&
+      value.savePct + value.sharePct <= 100
+    )
+      return value;
+  } catch {
+    /* Storage may be unavailable. The practice screen still works. */
+  }
+  return null;
+}
 export default function Kids() {
-  const [name, setName] = useState("My new bicycle"),
-    [target, setTarget] = useState(6000),
-    [saved, setSaved] = useState(1500),
-    [allowance, setAllowance] = useState(300),
-    [savePct, setSavePct] = useState(60),
-    [sharePct, setSharePct] = useState(10);
+  const [initial] = useState(readWish);
+  const [editing, setEditing] = useState(false);
+  const [listing, setListing] = useState("");
+  const [draftName, setDraftName] = useState("");
+  const [draftPrice, setDraftPrice] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [storageError, setStorageError] = useState(false);
+  const wishInput = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState(initial?.name ?? "My new bicycle"),
+    [target, setTarget] = useState(initial?.target ?? 6000),
+    [saved, setSaved] = useState(initial?.saved ?? 1500),
+    [allowance, setAllowance] = useState(initial?.allowance ?? 300),
+    [savePct, setSavePct] = useState(initial?.savePct ?? 60),
+    [sharePct, setSharePct] = useState(initial?.sharePct ?? 10);
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({ name, target, saved, allowance, savePct, sharePct }),
+      );
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }, [name, target, saved, allowance, savePct, sharePct]);
+  useEffect(() => {
+    if (editing) wishInput.current?.focus();
+  }, [editing]);
+  function openWish() {
+    setDraftName("");
+    setDraftPrice(0);
+    setListing("");
+    setNotice("");
+    setEditing(true);
+  }
+  function extract() {
+    const prices = [
+      ...listing.matchAll(/(?:Rs\.?|MUR)\s*([\d,]+(?:\.\d{1,2})?)/gi),
+    ];
+    setDraftName(
+      (listing.split("\n").find((line) => line.trim()) || "")
+        .trim()
+        .slice(0, 60),
+    );
+    setDraftPrice(
+      prices.length === 1 ? Number(prices[0][1].replaceAll(",", "")) : 0,
+    );
+    setNotice(
+      prices.length === 1
+        ? "Check the name and price before adding your wish."
+        : prices.length > 1
+          ? "There is more than one price. Enter the full price of your wish below."
+          : "We couldn't find a price. Enter it below.",
+    );
+  }
   const weeklySave = (allowance * savePct) / 100,
     weeklyShare = (allowance * sharePct) / 100,
     weeklySpend = Math.max(0, allowance - weeklySave - weeklyShare);
@@ -26,16 +101,159 @@ export default function Kids() {
   };
   const months = completion(goal, (weeklySave * 52) / 12);
   return (
-    <>
-      <SectionTitle
-        eyebrow="LITTLE SAVERS. BIG DREAMS."
-        title="Every little bit gets you closer"
-        description="A playful practice space for pocket money. Separate from your main plan."
-      />
-      <div className="notice green">
-        <Sprout size={18} /> No account or personal details needed. This
-        practice goal stays only while this screen is open.
+    <div className="kids-page">
+      <div className="welcome">
+        <div>
+          <span className="eyebrow">LITTLE SAVERS. BIG DREAMS.</span>
+          <h1>
+            A little wish. A bright future<span>.</span>
+          </h1>
+          <p>Choose something you love. Make a little room for it each week.</p>
+        </div>
+        <button className="primary" onClick={openWish}>
+          <Plus size={17} /> Add my wish
+        </button>
       </div>
+      <div className="hero-grid">
+        <section className="vision-card kids-adventure">
+          <div className="hero-copy">
+            <span className="pill light">
+              <span className="live-dot" /> MY SAVINGS ADVENTURE
+            </span>
+            <h2>
+              Big dreams start
+              <br />
+              with small steps.
+            </h2>
+            <p>
+              A bicycle, a book, a new adventure.
+              <br />
+              What will you save for?
+            </p>
+            <button onClick={openWish}>
+              Choose my wish <Plus size={17} />
+            </button>
+          </div>
+          <div className="kids-adventure-art" aria-hidden="true">
+            <span className="kids-coin kids-coin-one">Rs</span>
+            <span className="kids-coin kids-coin-two">Rs</span>
+            <span className="kids-star kids-star-one">✦</span>
+            <span className="kids-star kids-star-two">✦</span>
+            <div className="kids-piggy">
+              <PiggyBank />
+            </div>
+          </div>
+        </section>
+        <Panel className="health-card">
+          <div className="card-top">
+            <span className="eyebrow">MY WEEKLY SAVINGS</span>
+            <PiggyBank size={18} />
+          </div>
+          <div className="big-money">
+            {money(weeklySave)}
+            <span>/ week</span>
+          </div>
+          <p>Little steps towards {name || "my wish"}</p>
+          <div className="capacity-bar">
+            <span
+              style={{ width: Math.min(100, (saved / target) * 100) + "%" }}
+            />
+          </div>
+          <div className="health-row">
+            <span>Already in my jar</span>
+            <strong>{money(saved)}</strong>
+          </div>
+          <div className="health-row">
+            <span>Still to save</span>
+            <strong>{money(Math.max(0, target - saved))}</strong>
+          </div>
+        </Panel>
+      </div>
+      <p className="muted" role="status">
+        {storageError
+          ? "Your wish works here, but this browser couldn't save it. Keep this page open."
+          : "Saved on this browser. A separate practice space. Your family's financial plan stays unchanged."}
+      </p>
+      {editing && (
+        <Panel>
+          <SectionTitle
+            title="Add my wish"
+            description="Type a name and price, or paste a listing to get started."
+          />
+          <details>
+            <summary>Have a listing? Paste it here</summary>
+            <label className="field">
+              <span>Paste a listing</span>
+              <textarea
+                rows={3}
+                maxLength={10000}
+                value={listing}
+                onChange={(e) => setListing(e.target.value)}
+                placeholder={"My new bicycle\nRs 6,000"}
+                style={{ width: "100%", padding: 12, font: "inherit" }}
+              />
+            </label>
+            <button
+              className="secondary"
+              disabled={!listing.trim()}
+              onClick={extract}
+            >
+              Find name and price
+            </button>
+          </details>
+          {notice && <p role="status">{notice}</p>}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (
+                !draftName.trim() ||
+                !Number.isFinite(draftPrice) ||
+                draftPrice <= 0 ||
+                draftPrice > 1e9
+              )
+                return;
+              setName(draftName.trim());
+              setTarget(draftPrice);
+              setSaved(0);
+              setEditing(false);
+            }}
+          >
+            <label className="field">
+              <span>Wish name</span>
+              <input
+                ref={wishInput}
+                required
+                maxLength={60}
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+              />
+            </label>
+            <NumberField
+              label="Wish price (Rs)"
+              min={1}
+              value={draftPrice}
+              onChange={setDraftPrice}
+            />
+            <p className="muted">
+              Check the full price with an adult. A new wish starts with an
+              empty jar and replaces your current practice wish.
+            </p>
+            <button
+              className="primary"
+              disabled={!draftName.trim() || draftPrice <= 0}
+            >
+              Save my wish
+            </button>{" "}
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setEditing(false)}
+            >
+              Cancel
+            </button>
+          </form>
+        </Panel>
+      )}
       <div className="two-col">
         <Panel>
           <h3 style={{ marginBottom: 24 }}>What would you love to save for?</h3>
@@ -110,10 +328,7 @@ export default function Kids() {
               {Math.min(100, Math.round((saved / Math.max(1, target)) * 100))}%
             </strong>
           </div>
-          <div
-            className="checkpoints"
-            style={{ gridTemplateColumns: "repeat(3,1fr)" }}
-          >
+          <div className="checkpoints kids-pocket-money">
             {[
               [PiggyBank, "Save", weeklySave],
               [Wallet, "Spend", weeklySpend],
@@ -126,9 +341,7 @@ export default function Kids() {
                   <small style={{ display: "block", marginTop: 8 }}>
                     {label as string}
                   </small>
-                  <strong style={{ fontSize: 15 }}>
-                    {money(value as number)}
-                  </strong>
+                  <strong>{money(value as number)}</strong>
                   <small>each week</small>
                 </div>
               );
@@ -151,6 +364,6 @@ export default function Kids() {
           </p>
         </Panel>
       </div>
-    </>
+    </div>
   );
 }
