@@ -57,6 +57,34 @@ def test_gemini_chamber_request_uses_structured_schema_and_backend_key():
     assert asyncio.run(request()).category == "Daily living"
 
 
+def test_gemini_chamber_retries_brief_provider_failure():
+    calls = []
+
+    def handle(request):
+        calls.append(request)
+        if len(calls) < 3:
+            return httpx.Response(503)
+        payload = {
+            "category": "Mobility",
+            "finding_summary": "The supplied total is available for review. No transaction trend is assumed.",
+            "requires_attention": False,
+            "suggested_action": "Compare this category next month.",
+        }
+        return httpx.Response(200, json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": json.dumps(payload)}]}
+        }]})
+
+    async def request():
+        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
+            return await GeminiChamberClient(settings, http_client).parse(
+                "Analyse safely.", {"monthly_total": 4500}, AgentFinding
+            )
+
+    assert asyncio.run(request()).category == "Mobility"
+    assert len(calls) == 3
+
+
 def test_specialist_uses_structured_gemini_response():
     client = FakeGeminiClient()
     result = asyncio.run(run_sub_agent("Mobility", "Analyse mobility.", {"monthly_total": 4500}, client))

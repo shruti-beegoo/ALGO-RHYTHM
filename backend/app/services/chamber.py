@@ -83,15 +83,16 @@ class GeminiChamberClient:
                 },
             },
         }
-        for attempt in range(2):
+        transient_statuses = (500, 502, 503, 504)
+        for attempt in range(3):
             response = await self.client.post(
                 url,
                 headers={"x-goog-api-key": self.settings.gemini_api_key},
                 json=body,
             )
-            if response.status_code not in (500, 502, 503, 504) or attempt == 1:
+            if response.status_code not in transient_statuses or attempt == 2:
                 break
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(0.75 * (2 ** attempt))
         if response.status_code == 429:
             raise ChamberProviderError(
                 "Gemini's free quota is temporarily exhausted. Wait a moment and try again."
