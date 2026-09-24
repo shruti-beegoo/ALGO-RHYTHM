@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   ArrowUpRight,
   Sprout,
-  Map,
   Lightbulb,
   Download,
 } from "lucide-react";
@@ -24,7 +23,6 @@ import { useWorkspace } from "./useWorkspace";
 import { CoachProvider, CoachDrawer, CoachButton } from "./Coach";
 import Goals from "./features/Goals";
 import Profile from "./features/Profile";
-import LifeMap from "./features/LifeMap";
 import Pathways from "./features/Pathways";
 import Lab from "./features/Lab";
 import Marketplace from "./features/Marketplace";
@@ -38,7 +36,6 @@ import Auth from "./Auth";
 import type { AuthResult } from "./api";
 const nav = [
   ["goals", "My goals", Flag],
-  ["life-map", "Life map", Map],
   ["pathways", "My pathways", Route],
   ["lab", "What-if lab", FlaskConical],
   ["marketplace", "SmartMatch", ShoppingBag],
@@ -95,9 +92,16 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
     return () => clearTimeout(t);
   }, [toast]);
   const navigate = (p: string) => {
-    setPage(p);
+    const mergedLifeMap = p === "life-map";
+    setPage(mergedLifeMap ? "goals" : p);
     setMobile(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (mergedLifeMap)
+      window.setTimeout(() => {
+        const target = document.getElementById("life-map");
+        if (typeof target?.scrollIntoView === "function")
+          target.scrollIntoView({ behavior: "smooth" });
+      }, 0);
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const update = (p: Plan, reason?: string) => {
     if (validatePlan(p)) void connection.save(p, reason);
@@ -296,8 +300,6 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
                 <Goals {...props} create={page === "goals:new"} />
               ) : page === "profile" ? (
                 <Profile {...props} />
-              ) : page === "life-map" ? (
-                <LifeMap {...props} />
               ) : page === "pathways" ? (
                 <Pathways {...props} />
               ) : page === "lab" ? (

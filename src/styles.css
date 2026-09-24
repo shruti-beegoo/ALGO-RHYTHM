@@ -3994,6 +3994,142 @@ main > .three-col + .panel {
   }
 }
 
+/* Combined goals and life-map workspace */
+.embedded-life-map {
+  margin-top: 48px;
+  padding-top: 38px;
+  border-top: 1px solid #0f39341a;
+  scroll-margin-top: 24px;
+}
+.embedded-life-map > .section-title .eyebrow {
+  color: #d97706;
+}
+.embedded-life-map > .panel {
+  border: 1px solid #0f393417;
+  border-radius: 25px;
+  background: #ffffffd9;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 32px #173c350c;
+}
+.embedded-life-map .life-row {
+  border-color: #0f393414;
+}
+.embedded-life-map .life-track {
+  background: #e2e9e2;
+}
+.life-goal-name {
+  display: block;
+  margin: 7px 0;
+  font-size: 14px;
+}
+.embedded-life-map .life-track > span {
+  background: linear-gradient(90deg, #d99828, #2d7b68);
+}
+.embedded-life-map .allocation-meter {
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+/* Readable workspace type scale */
+.main-shell {
+  font-size: 14px;
+}
+.main-shell .eyebrow {
+  font-size: 10px;
+  line-height: 1.4;
+}
+.main-shell small {
+  font-size: 10px;
+  line-height: 1.5;
+}
+.main-shell .muted {
+  font-size: 11px;
+  line-height: 1.65;
+}
+.main-shell .data-row {
+  font-size: 12px;
+}
+.main-shell .data-row strong {
+  font-size: 12px;
+}
+.main-shell .pill {
+  font-size: 10px;
+}
+.main-shell button,
+.main-shell input,
+.main-shell select,
+.main-shell textarea {
+  font-size: 12px;
+}
+.goals-page-header p {
+  font-size: 14px;
+}
+.capacity-main small,
+.capacity-stat small {
+  font-size: 10px;
+}
+.capacity-deficit,
+.safety-buffer,
+.capacity-balance-button {
+  font-size: 11px;
+}
+.goals-priority-note {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.goal-priority-badge,
+.goal-status {
+  font-size: 10px;
+}
+.goal-cover-copy span,
+.goal-date,
+.goal-target-caption {
+  font-size: 10px;
+}
+.goal-cover-copy h3 {
+  font-size: 17px;
+}
+.goal-progress-copy,
+.goal-progress-copy strong {
+  font-size: 11px;
+}
+.goal-metrics span,
+.goal-metrics small,
+.true-cost-chip {
+  font-size: 10px;
+  line-height: 1.45;
+}
+.goal-metrics strong {
+  font-size: 15px;
+}
+.goal-smart-actions button,
+.goal-management-actions .text-button {
+  font-size: 10px;
+}
+.coach-heading p,
+.coach-prompts button,
+.coach-message > p,
+.coach-scope-note {
+  font-size: 12px;
+}
+.coach-message > .eyebrow,
+.coach-facts > span,
+.comparison-heading {
+  font-size: 9px;
+}
+.coach-facts small,
+.coach-thinking small,
+.coach-goal-focus > div:nth-child(2) span {
+  font-size: 10px;
+}
+
+@media (max-width: 760px) {
+  .embedded-life-map {
+    margin-top: 34px;
+    padding-top: 28px;
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }

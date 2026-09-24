@@ -4,7 +4,11 @@ import { AlertTriangle, Flag } from "lucide-react";
 import { allocation, dateIn, progress, summary } from "../engine";
 import { money } from "../types";
 import { Empty, Panel, SectionTitle, type FeatureProps } from "../ui";
-export default function LifeMap({ plan, navigate }: FeatureProps) {
+export default function LifeMap({
+  plan,
+  navigate,
+  embedded = false,
+}: FeatureProps & { embedded?: boolean }) {
   const { summary: s, allocations: rows } = usePlanFacts(plan);
   const max = Math.max(
     12,
@@ -13,14 +17,17 @@ export default function LifeMap({ plan, navigate }: FeatureProps) {
   );
   if (!rows.length) return <Empty action={() => navigate("goals:new")} />;
   return (
-    <>
+    <section id="life-map" className={embedded ? "embedded-life-map" : ""}>
       <SectionTitle
         eyebrow="SEE THE LIFE YOU'RE BUILDING"
         title="Your life map"
         description="A timeline shaped by your priorities, your capacity, and the choices you make."
         action={
-          <button className="secondary" onClick={() => navigate("goals")}>
-            Adjust priorities
+          <button
+            className="secondary"
+            onClick={() => navigate(embedded ? "pathways" : "goals")}
+          >
+            {embedded ? "Explore pathways" : "Adjust priorities"}
           </button>
         }
       />
@@ -57,7 +64,7 @@ export default function LifeMap({ plan, navigate }: FeatureProps) {
           <div className="life-row" key={r.goal.id}>
             <div>
               <span className="eyebrow">PRIORITY {r.goal.priority}</span>
-              <h3 style={{ margin: "7px 0" }}>{r.goal.name}</h3>
+              <strong className="life-goal-name">{r.goal.name}</strong>
               <small>{money(r.amount)} / month allocated</small>
             </div>
             <div className="life-track">
@@ -169,6 +176,6 @@ export default function LifeMap({ plan, navigate }: FeatureProps) {
           })}
         </Panel>
       </div>
-    </>
+    </section>
   );
 }
