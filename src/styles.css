@@ -5111,3 +5111,120 @@ html {
 .dark .kids-hero{background:linear-gradient(135deg,#5f430c,#8b6515 58%,#5b3d07);color:#fff4cc;border-color:rgba(251,191,36,.25)}.dark .kids-hero p{color:#ead69c}.dark .kids-hero-copy>button{background:#fff1c0;color:#4e3508}.dark .kids-weekly-card>strong{color:var(--brand-gold)}.dark .kids-split>div{background:#0d1a17}.dark .capture-studio{background:linear-gradient(135deg,rgba(45,212,191,.08),rgba(140,91,220,.09),rgba(245,158,11,.08));border-color:var(--dark-border)}.dark .app .page-footer{color:var(--text-dark-secondary);border-color:var(--dark-border)}.dark .auth-visual{background:linear-gradient(145deg,#102923,#182c27)}.dark .auth-form-panel input{color:var(--text-dark-primary);background:#0d1a17;border-color:var(--dark-border)}
 @media(max-width:980px){.enhanced-goal-card{grid-template-columns:1fr}.enhanced-goal-card .goal-cover{min-height:180px}.dream-studio{grid-template-columns:1fr}.kids-weekly-card{grid-column:1}}
 @media(max-width:680px){.landing-theme-toggle span,.theme-toggle span{display:none}.landing-theme-toggle,.theme-toggle{width:40px;padding:0;justify-content:center}.dream-studio-title{align-items:flex-start;flex-direction:column}.kids-hero{grid-template-columns:1fr;padding:28px}.kids-piggy-art{min-height:190px}.kids-workspace{grid-template-columns:1fr}.goal-smart-actions{grid-template-columns:1fr}.enhanced-goal-card .goal-card-body{padding:22px 19px}}
+
+/* Dark-mode contrast repair and richer decorative surfaces. */
+.dark .landing-hero {
+  color: var(--text-dark-primary);
+  background:
+    radial-gradient(circle at 77% 47%, rgba(45, 212, 191, 0.16), transparent 23rem),
+    radial-gradient(circle at 7% 12%, rgba(245, 158, 11, 0.14), transparent 20rem),
+    linear-gradient(125deg, #0a1613, #0d211c 60%, #102923);
+}
+.dark .landing-hero::before { background: rgba(245, 158, 11, 0.24); }
+.dark .landing-copy h1 { color: #f2f5f3; text-shadow: 0 8px 35px rgba(0, 0, 0, 0.2); }
+.dark .landing-copy h1 em { color: var(--brand-gold); }
+.dark .landing-copy p { color: #b8c8c3; }
+.dark .landing-kicker { color: var(--brand-mint); }
+.dark .landing-demo-link, .dark .landing-trust { color: #b8c8c3; }
+.dark .landing-overview-button { color: #f2f5f3; border-color: rgba(45, 212, 191, 0.35); background: rgba(18, 34, 30, 0.86); }
+.dark .landing-cta, .dark .landing-login { background: var(--brand-mint); color: #061714; }
+.dark .art-phone { background: #163832; border-color: rgba(45, 212, 191, 0.28); }
+.dark .phone-screen { background: #f9f5e9; color: #073f3d; }
+.dark .phone-screen h3, .dark .phone-screen b, .dark .phone-stat strong, .dark .phone-brand { color: #073f3d; }
+.dark .phone-screen p, .dark .phone-screen small, .dark .phone-goal em { color: #62776f; }
+.dark .phone-stat { background: #dff0e8; }
+.dark .phone-goal { background: #fffdf7; color: #073f3d; border-color: rgba(7, 63, 61, 0.14); }
+.dark .art-card { background: #122b25; color: #f2f5f3; border-color: rgba(45, 212, 191, 0.22); }
+.dark .art-card strong { color: #f2f5f3; }.dark .art-card small,.dark .art-card span { color: #9fb6af; }
+.dark .art-ai .art-icon { background: #dff0e8; color: #075b54; }
+.dark .landing-features { background: #0c1c18; }
+.dark .landing-features article { border-color: var(--dark-border); }
+.dark .landing-features article > span { background: #17342d; color: var(--brand-mint); }
+.dark .product-overview { background: #091210; }
+.dark .overview-card, .dark .money-hub, .dark .collaboration-section, .dark .subscriptions-section { background: #12221e; }
+.dark .overview-icon { background: #19362f; color: var(--brand-mint); }
+
+.dark .auth-page { background: radial-gradient(circle at 82% 12%, rgba(45,212,191,.12), transparent 28rem), #091210; }
+.dark .auth-back { color: #b8c8c3; }
+.dark .auth-shell { background: #12221e; }
+.dark .auth-form-panel { background: #10201c; }
+.dark .auth-heading h1 { color: #f2f5f3; }
+.dark .auth-heading p, .dark .auth-options, .dark .auth-switch, .dark .auth-note { color: #a9bbb5; }
+.dark .auth-form-panel label > span, .dark .auth-options label { color: #dbe6e2; }
+.dark .auth-link, .dark .auth-switch button { color: var(--brand-mint); }
+.dark .auth-divider { color: #8fa39e; }.dark .auth-divider::before,.dark .auth-divider::after { background: rgba(143,163,158,.28); }
+.dark .auth-guest { color: #073f3d; background: #f2f5f3; }
+.dark .auth-form-panel input { color: #f2f5f3; background: #091714; border: 1px solid rgba(45,212,191,.22); }
+.dark .auth-form-panel input::placeholder { color: #718780; opacity: 1; }
+.dark .password-field button { color: #a9bbb5; }
+.dark .auth-visual h2, .dark .auth-visual p { color: #f2f5f3; }
+.dark .auth-safety { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.16); color: #e5eeeb; }
+
+.dark .app { background: #091210; }
+.dark .app main {
+  background:
+    radial-gradient(circle at 96% 11%, rgba(45, 212, 191, .13), transparent 24rem),
+    radial-gradient(circle at 13% 48%, rgba(245, 158, 11, .08), transparent 21rem),
+    radial-gradient(circle at 78% 92%, rgba(139, 92, 246, .09), transparent 25rem),
+    #091210;
+}
+.dark .app main::before { opacity: .8; border-color: rgba(45,212,191,.3); background: radial-gradient(circle at 38% 40%,rgba(45,212,191,.12),transparent 62%); }
+.dark .app main::after { opacity: .75; background: linear-gradient(135deg,rgba(245,158,11,.15),rgba(139,92,246,.13)); }
+.dark .app .brand, .dark .app .footer-brand { color: #f2f5f3; }
+.dark .app .brand-dot { color: var(--brand-gold); }
+.dark .app .workspace strong { color: #f2f5f3; }
+.dark .app .avatar { background: #f5e6b7; color: #17372f; }
+.dark .app .sidebar-note { background: linear-gradient(145deg,#173b33,#0e2923); border: 1px solid var(--dark-border); }
+.dark .app .roadmap-link, .dark .app .trust-footer, .dark .app .breadcrumb { color: #9fb3ad; }
+.dark .app .breadcrumb strong { color: #f2f5f3; }
+.dark .app .goals-page, .dark .app .chamber-page, .dark .app .dream-studio { background: transparent; color: #f2f5f3; }
+.dark .app .section-title h2, .dark .app .goals-page-header h1, .dark .app .dream-studio-title h1 { color: #f2f5f3; }
+.dark .app .section-title p, .dark .app .goals-page-header p, .dark .app .dream-studio-title p { color: #a9bbb5; }
+.dark .app .eyebrow { color: #fbbf24; }
+.dark .app .goals-priority-note { color: #a9bbb5; }
+.dark .app .enhanced-goal-card { background: #12221e; }
+.dark .app .goal-card-body { background: #12221e; color: #f2f5f3; }
+.dark .app .goal-date, .dark .app .goal-target-caption, .dark .app .goal-progress-copy span { color: #9fb3ad; }
+.dark .app .goal-progress-copy strong, .dark .app .goal-target-caption strong { color: #f2f5f3; }
+.dark .app .goal-metrics > div { background: #182c27; border: 1px solid var(--dark-border); }
+.dark .app .goal-metrics span { color: #9fb3ad; }.dark .app .goal-metrics strong { color: #f2f5f3; }
+.dark .app .true-cost-chip { color: #f7ca63; background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.22); }
+.dark .app .goal-management-actions { border-color: var(--dark-border); }
+.dark .app .goal-status.on-track { color: #65e6d4; background: rgba(45,212,191,.12); }
+.dark .app .goal-status.conflict { color: #f8c75f; background: rgba(245,158,11,.12); }
+.dark .app .progress-track, .dark .app .milestone-progress, .dark .app .capacity-bar { background: #294039; }
+.dark .app .data-row { border-color: rgba(143,163,158,.16); }.dark .app .data-row span { color: #a9bbb5; }.dark .app .data-row strong,.dark .app .data-row b { color: #f2f5f3; }
+.dark .app .market-body, .dark .app .coach-context, .dark .app .coach-body { color: #f2f5f3; }
+.dark .app .product-art { color: #fff; }
+.dark .app select option { color: #f2f5f3; background: #12221e; }
+.dark .app input::placeholder, .dark .app textarea::placeholder { color: #718780; opacity: 1; }
+.dark .app .checkpoint strong, .dark .app .big-stat, .dark .app .big-money { color: #f2f5f3; }
+.dark .app .receipt { color: #f2f5f3; }.dark .app .receipt::before,.dark .app .receipt::after { opacity: .2; }
+.dark .app .kids-practice-note { color: #a9bbb5; }
+.dark .app .kids-jar-card h2, .dark .app .kids-form-card h2 { color: #f2f5f3; }
+.dark .app .kids-mini-progress { background: #294039; }
+.dark .app .capture-mini-heading p { color: #a9bbb5; }
+.dark .app .modal-header { border-color: var(--dark-border); }
+
+.app .panel > h3, .app .panel .section-title h2 { font-size: clamp(20px, 1.65vw, 27px); }
+.app .goal-card-body h3, .app .market-body h3, .app .finding-card h4 { font-size: 19px; }
+.app .sidebar nav button { font-size: 14px; }
+.app .workspace strong { font-size: 13px; }
+.app .notice { font-size: 13px; line-height: 1.55; }
+.app .panel { position: relative; isolation: isolate; overflow: hidden; }
+.app .panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 120px;
+  height: 120px;
+  right: -62px;
+  top: -62px;
+  border-radius: 38% 62% 48% 52%;
+  background: linear-gradient(135deg, rgba(45, 168, 137, .09), rgba(245, 158, 11, .08));
+  transform: rotate(23deg);
+  pointer-events: none;
+}
+.app .panel:nth-child(2n)::after { right: auto; left: -72px; top: auto; bottom: -72px; background: linear-gradient(135deg, rgba(139,92,246,.08), rgba(45,212,191,.08)); }
+.app .panel > * { position: relative; }
+.dark .app .panel::after { background: linear-gradient(135deg, rgba(45,212,191,.12), rgba(245,158,11,.08)); }
