@@ -109,6 +109,8 @@ def create_app(settings=None, gateway=None):
     register_chat(app, db, workspace)
     from .api.chamber import register_chamber
     register_chamber(app, db, workspace)
+    from .tools import register_tools
+    register_tools(app, workspace)
     return app
 
 def state(ws):

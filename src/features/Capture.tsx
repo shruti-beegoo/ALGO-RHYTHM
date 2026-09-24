@@ -1,49 +1,54 @@
 ﻿import { useState } from "react";
 import { ScanLine, Upload } from "lucide-react";
 import { NumberField, Panel, SectionTitle, type FeatureProps } from "../ui";
+import { api } from "../api";
 export default function Capture({
   plan,
   update,
   notify,
   navigate,
-}: FeatureProps) {
+  token,
+  compact = false,
+}: FeatureProps & { compact?: boolean }) {
   const [text, setText] = useState(""),
     [name, setName] = useState(""),
     [price, setPrice] = useState(0),
     [review, setReview] = useState(false),
-    [error, setError] = useState("");
-  const extract = (value: string) => {
-    const match = value.match(/(?:Rs\.?|MUR)\s*([\d,]+(?:\.\d{1,2})?)/i);
-    setName(
-      value
-        .split("\n")
-        .find((s) => s.trim())
-        ?.trim()
-        .slice(0, 80) ?? "",
-    );
-    setPrice(match ? Number(match[1].replaceAll(",", "")) : 0);
-    setReview(true);
-    setError(
-      match
-        ? ""
-        : "No rupee price found. Please enter and confirm the amount yourself.",
-    );
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const extract = async (value: string) => {
+    setBusy(true);
+    setError("");
+    if (!token) {
+      const match = value.match(/(?:Rs\.?|MUR)\s*([\d,]+(?:\.\d{1,2})?)/i);
+      setName(value.split("\n").find((line) => line.trim())?.trim().slice(0, 80) ?? "");
+      setPrice(match ? Number(match[1].replaceAll(",", "")) : 0);
+      setReview(true);
+      setError(match ? "" : "No rupee price was found. Enter the amount manually.");
+      setBusy(false);
+      return;
+    }
+    try {
+      const result = await api<{
+        name: string;
+        target: number | null;
+        warning: string | null;
+      }>("/tools/capture", token, { text: value });
+      setName(result.name);
+      setPrice(result.target ?? 0);
+      setReview(true);
+      setError(result.warning ?? "");
+    } catch (e) {
+      setReview(false);
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <>
-      <SectionTitle
-        eyebrow="FROM AN IDEA TO A PLAN"
-        title="Capture your next goal"
-        description="Bring a listing into your plan, then confirm the details before anything is created."
-      />
-      <div className="notice">
-        <ScanLine size={18} />
-        <span>
-          Text capture demo: paste a listing or upload a small .txt quotation.
-          The parser recognises Rs or MUR prices. Screenshot OCR, PDF parsing
-          and AI extraction are future integrations.
-        </span>
-      </div>
+      {!compact && <SectionTitle eyebrow="FROM AN IDEA TO A PLAN" title="Capture your next goal" description="Paste a listing, review it and add it to your plan." />}
+      {compact && <div className="capture-mini-heading"><span className="eyebrow">GOAL CAPTURE</span><h2>Turn a find into a goal.</h2><p>Paste a quotation or upload a text file. You approve every detail.</p></div>}
       <div className="two-col">
         <Panel>
           <label className="field">
@@ -101,10 +106,10 @@ export default function Capture({
           </label>
           <button
             className="primary"
-            disabled={!text.trim()}
-            onClick={() => extract(text)}
+            disabled={!text.trim() || busy}
+            onClick={() => void extract(text)}
           >
-            Review extracted details
+            {busy ? "Reading quotation…" : "Review extracted details"}
           </button>
         </Panel>
         <Panel>
@@ -138,7 +143,7 @@ export default function Capture({
                       extras: 0,
                     },
                   ],
-                });
+                }, "Goal created from reviewed text capture");
                 notify(
                   "Confirmed goal created. Edit its category, deadline and assumptions in My goals.",
                 );

@@ -54,9 +54,11 @@ export default function GoalCard({
   const conflict = facts.gap > 0.5;
   const priorityTone =
     goal.priority === 1 ? "first" : goal.priority === 2 ? "second" : "later";
+  const artwork = goal.category === "Education" ? "/goal-art/education.svg" : goal.category === "Travel" ? "/goal-art/travel.svg" : goal.category === "Vehicle" ? "/goal-art/transport.svg" : null;
   return (
     <article className={`enhanced-goal-card ${conflict ? "has-conflict" : ""}`}>
       <div className={`goal-cover ${goal.category.toLowerCase()}`}>
+        {artwork && <img className="goal-cover-image" src={artwork} alt="" />}
         <GripVertical className="goal-drag-handle" aria-hidden="true" />
         <span className={`goal-priority-badge ${priorityTone}`}>
           #{goal.priority} Priority

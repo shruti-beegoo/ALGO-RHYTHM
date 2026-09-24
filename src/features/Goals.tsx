@@ -23,6 +23,7 @@ export default function Goals({
   update,
   notify,
   navigate,
+  token,
   autoBalance,
   create = false,
 }: FeatureProps & { create?: boolean; autoBalance?: () => Promise<void> }) {
@@ -330,7 +331,7 @@ export default function Goals({
         </div>
       )}
       {!!plan.goals.length && (
-        <LifeMap {...{ plan, update, notify, navigate }} embedded />
+        <LifeMap {...{ plan, update, notify, navigate, token }} embedded />
       )}
       {editing && (
         <div

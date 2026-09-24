@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   Sparkles,
   Settings2,
-  ScanLine,
   ChevronRight,
   Menu,
   X,
@@ -15,6 +14,8 @@ import {
   Sprout,
   Lightbulb,
   Download,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { seed, type Plan } from "./types";
 import { validatePlan } from "./engine";
@@ -29,7 +30,6 @@ import Marketplace from "./features/Marketplace";
 import Chamber from "./features/Chamber";
 import Insights from "./features/Insights";
 import Kids from "./features/Kids";
-import Capture from "./features/Capture";
 import Roadmap from "./features/Roadmap";
 import Landing from "./Landing";
 import Auth from "./Auth";
@@ -41,11 +41,10 @@ const nav = [
   ["marketplace", "SmartMatch", ShoppingBag],
   ["chamber", "AI Chamber", Sparkles],
   ["insights", "Future & insights", Lightbulb],
-  ["capture", "Goal capture", ScanLine],
-  ["kids", "KidsMode", Sprout],
+  ["kids", "Beginner Mode", Sprout],
   ["profile", "Financial profile", Settings2],
 ] as const;
-function WorkspaceApp({ onExit }: { onExit: () => void }) {
+function WorkspaceApp({ onExit, dark, onTheme }: { onExit: () => void; dark: boolean; onTheme: () => void }) {
   const savedUser = JSON.parse(
     localStorage.getItem("trustline-local-user") ??
       sessionStorage.getItem("trustline-local-user") ??
@@ -93,7 +92,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
   }, [toast]);
   const navigate = (p: string) => {
     const mergedLifeMap = p === "life-map";
-    setPage(mergedLifeMap ? "goals" : p);
+    setPage(mergedLifeMap ? "goals" : p === "capture" ? "kids" : p);
     setMobile(false);
     if (mergedLifeMap)
       window.setTimeout(() => {
@@ -112,6 +111,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
   };
   const props = {
     plan,
+    token: connection.token,
     update,
     notify: setToast,
     navigate,
@@ -223,6 +223,10 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
                 <strong>{current?.[1] ?? "Roadmap"}</strong>
               </div>
               <div className="topbar-right">
+                <button className="theme-toggle" onClick={onTheme} aria-label={dark ? "Use light mode" : "Use dark mode"}>
+                  {dark ? <Sun size={17} /> : <Moon size={17} />}
+                  <span>{dark ? "Light" : "Dark"}</span>
+                </button>
                 <button className="text-button" onClick={onExit}>
                   Sign out
                 </button>
@@ -311,9 +315,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
               ) : page === "insights" ? (
                 <Insights {...props} />
               ) : page === "kids" ? (
-                <Kids />
-              ) : page === "capture" ? (
-                <Capture {...props} />
+                <Kids {...props} />
               ) : (
                 <Roadmap />
               )}
@@ -347,6 +349,7 @@ function WorkspaceApp({ onExit }: { onExit: () => void }) {
 }
 
 export default function App() {
+  const [dark, setDark] = useState(() => localStorage.getItem("trustline-theme") === "dark");
   const [entry, setEntry] = useState<"home" | "auth" | "workspace">(() =>
     sessionStorage.getItem("trustline-entry") === "workspace" ||
     (!!localStorage.getItem("trustline-workspace-token") &&
@@ -354,6 +357,11 @@ export default function App() {
       ? "workspace"
       : "home",
   );
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.setItem("trustline-theme", dark ? "dark" : "light");
+  }, [dark]);
+  const toggleTheme = () => setDark((value) => !value);
   const enterWorkspace = (name: string) => {
     sessionStorage.setItem("trustline-entry", "workspace");
     sessionStorage.setItem("trustline-display-name", name);
@@ -391,7 +399,7 @@ export default function App() {
     setEntry("home");
   };
   if (entry === "home")
-    return <Landing onLogin={() => setEntry("auth")} onGuest={enterGuest} />;
+    return <Landing onLogin={() => setEntry("auth")} onGuest={enterGuest} dark={dark} onTheme={toggleTheme} />;
   if (entry === "auth")
     return (
       <Auth
@@ -400,5 +408,5 @@ export default function App() {
         onGuest={enterGuest}
       />
     );
-  return <WorkspaceApp onExit={signOut} />;
+  return <WorkspaceApp onExit={signOut} dark={dark} onTheme={toggleTheme} />;
 }
