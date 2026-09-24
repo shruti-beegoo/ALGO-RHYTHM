@@ -65,7 +65,7 @@ beforeEach(() => {
         return response({
           status: "ok",
           aiConfigured: configured,
-          openaiConfigured: true,
+          chamberConfigured: true,
           provider: "gemini",
           model: "test",
           database: "sqlite",

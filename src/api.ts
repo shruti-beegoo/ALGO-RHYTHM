@@ -28,7 +28,7 @@ export type Health = {
   provider: string;
   model: string;
   aiConfigured: boolean;
-  openaiConfigured?: boolean;
+  chamberConfigured?: boolean;
   database: string;
 };
 export type AgentFinding = {

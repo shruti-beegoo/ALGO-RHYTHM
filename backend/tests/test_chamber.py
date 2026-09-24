@@ -1,54 +1,74 @@
 import asyncio
+import json
 from types import SimpleNamespace
 
-import pytest
+import httpx
 
+from backend.app.config import Settings
 from backend.app.chamber_schemas import AgentFinding, ChamberAnalysis, ChamberVerdict
 from backend.app.services import chamber as chamber_service
-from backend.app.services.chamber import run_orchestrator, run_sub_agent
+from backend.app.services.chamber import GeminiChamberClient, run_orchestrator, run_sub_agent
 
 
-class FakeCompletions:
+class FakeGeminiClient:
     def __init__(self):
         self.calls = []
 
-    async def parse(self, **kwargs):
-        self.calls.append(kwargs)
-        model = kwargs["response_format"]
-        if model is AgentFinding:
-            parsed = AgentFinding(
+    async def parse(self, system_prompt, data, response_model):
+        self.calls.append((system_prompt, data, response_model))
+        if response_model is AgentFinding:
+            return AgentFinding(
                 category="temporary",
                 finding_summary="This category is within the supplied monthly profile. Review it alongside your priorities before changing it.",
                 requires_attention=False,
                 suggested_action="Compare the total with next month's figure.",
             )
-        else:
-            parsed = ChamberVerdict(
-                monthly_summary="Your categories leave some room for your goals.",
-                trade_off_explanation="A small living-cost change could preserve wellbeing while reducing the supplied goal gap.",
-                suggested_whatif_scenario="SIMULATE THIS: Reduce daily living by Rs 500 for one month.",
-            )
-        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=parsed, refusal=None))])
+        return ChamberVerdict(
+            monthly_summary="Your categories leave some room for your goals.",
+            trade_off_explanation="A small living-cost change could preserve wellbeing while reducing the supplied goal gap.",
+            suggested_whatif_scenario="SIMULATE THIS: Reduce daily living by Rs 500 for one month.",
+        )
 
 
-class FakeOpenAI:
-    def __init__(self):
-        self.completions = FakeCompletions()
-        self.beta = SimpleNamespace(chat=SimpleNamespace(completions=self.completions))
+def test_gemini_chamber_request_uses_structured_schema_and_backend_key():
+    def handle(request):
+        assert request.headers["x-goog-api-key"] == "test-key"
+        body = json.loads(request.content)
+        schema = body["generationConfig"]["responseFormat"]["text"]["schema"]
+        assert set(schema["properties"]) == {
+            "category", "finding_summary", "requires_attention", "suggested_action"
+        }
+        payload = {
+            "category": "Daily living",
+            "finding_summary": "This total is part of the supplied profile. Review it without judgement.",
+            "requires_attention": False,
+            "suggested_action": "Compare it next month.",
+        }
+        return httpx.Response(200, json={"candidates": [{
+            "finishReason": "STOP", "content": {"parts": [{"text": json.dumps(payload)}]}
+        }]})
+
+    async def request():
+        settings = Settings(_env_file=None, gemini_api_key="test-key")
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
+            client = GeminiChamberClient(settings, http_client)
+            return await client.parse("Analyse safely.", {"monthly_total": 1000}, AgentFinding)
+
+    assert asyncio.run(request()).category == "Daily living"
 
 
-def test_specialist_uses_structured_mini_model():
-    client = FakeOpenAI()
+def test_specialist_uses_structured_gemini_response():
+    client = FakeGeminiClient()
     result = asyncio.run(run_sub_agent("Mobility", "Analyse mobility.", {"monthly_total": 4500}, client))
-    call = client.completions.calls[0]
+    prompt, data, response_model = client.calls[0]
     assert result.category == "Mobility"
-    assert call["model"] == "gpt-4o-mini"
-    assert call["response_format"] is AgentFinding
-    assert call["store"] is False
+    assert "pre-calculated" in prompt
+    assert data["verified_monthly_data"]["monthly_total"] == 4500
+    assert response_model is AgentFinding
 
 
-def test_orchestrator_uses_structured_gpt4o_and_verified_numbers():
-    client = FakeOpenAI()
+def test_orchestrator_uses_structured_gemini_response_and_verified_numbers():
+    client = FakeGeminiClient()
     findings = [
         AgentFinding(
             category="Daily living",
@@ -58,10 +78,10 @@ def test_orchestrator_uses_structured_gpt4o_and_verified_numbers():
         )
     ]
     result = asyncio.run(run_orchestrator(findings, 18000, 7562, client))
-    call = client.completions.calls[0]
-    assert call["model"] == "gpt-4o"
-    assert call["response_format"] is ChamberVerdict
-    assert "18000" in call["messages"][1]["content"]
+    prompt, data, response_model = client.calls[0]
+    assert "do not perform arithmetic" in prompt
+    assert response_model is ChamberVerdict
+    assert data["verified_monthly_surplus"] == 18000
     assert result.suggested_whatif_scenario.startswith("SIMULATE THIS:")
 
 
@@ -70,16 +90,15 @@ def test_chamber_endpoint_requires_workspace(client):
     assert response.status_code == 401
 
 
-def test_chamber_endpoint_reports_missing_openai_key(client, access, monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+def test_chamber_endpoint_reports_missing_gemini_key(client, access, monkeypatch):
     monkeypatch.setattr(
         chamber_service,
         "Settings",
-        lambda: SimpleNamespace(openai_api_key="", chamber_timeout=90),
+        lambda: SimpleNamespace(gemini_api_key="", chamber_timeout=90),
     )
     response = client.post("/api/chamber/analyze", headers=access, json={})
     assert response.status_code == 503
-    assert "OPENAI_API_KEY" in response.json()["detail"]
+    assert "GEMINI_API_KEY" in response.json()["detail"]
 
 
 def test_chamber_endpoint_returns_injected_analysis(app, client, access):

@@ -47,7 +47,7 @@ export default function Chamber({ navigate }: FeatureProps) {
     if (analysis) try { sessionStorage.setItem("trustline-chamber-scenario", analysis.verdict.suggested_whatif_scenario); } catch {}
     navigate("lab");
   };
-  const unavailable = Boolean(connection.health && connection.health.openaiConfigured === false);
+  const unavailable = Boolean(connection.health && connection.health.chamberConfigured === false);
 
   return (
     <div className="chamber-page">
@@ -59,9 +59,9 @@ export default function Chamber({ navigate }: FeatureProps) {
           <p>The Chamber looks for pressure and trade-offs across everyday living, commitments, mobility and wellbeing. It reads aggregate monthly totals; it does not receive bank transactions or change your plan.</p>
           <label className="chamber-consent">
             <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-            <span>Share my four category totals, monthly surplus and goal gap with OpenAI for this analysis.</span>
+            <span>Share my four category totals, monthly surplus and goal gap with Google Gemini for this analysis.</span>
           </label>
-          {unavailable && <div className="chamber-error">Add <code>OPENAI_API_KEY</code> to <code>backend/.env</code>, then restart the backend.</div>}
+          {unavailable && <div className="chamber-error">Add <code>GEMINI_API_KEY</code> to <code>backend/.env</code>, then restart the backend.</div>}
           {error && <div className="chamber-error">{error}</div>}
           <button className="primary chamber-run" onClick={analyze} disabled={!consent || !connection.token || busy || unavailable}>
             {busy ? <RefreshCw className="spin" size={18} /> : <Sparkles size={18} />}

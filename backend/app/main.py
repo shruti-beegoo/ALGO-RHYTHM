@@ -57,7 +57,7 @@ def create_app(settings=None, gateway=None):
     def health():
         return {"status": "ok", "provider": "gemini", "model": settings.gemini_model,
                 "aiConfigured": bool(settings.gemini_api_key),
-                "openaiConfigured": bool(getattr(settings, "openai_api_key", "")),
+                "chamberConfigured": bool(settings.gemini_api_key),
                 "database": engine.dialect.name}
 
     @app.post("/api/workspaces", status_code=201)

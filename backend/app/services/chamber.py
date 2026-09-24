@@ -1,16 +1,8 @@
 import asyncio
 import json
-import os
 
-from openai import (
-    APIConnectionError,
-    APIStatusError,
-    APITimeoutError,
-    AsyncOpenAI,
-    AuthenticationError,
-    RateLimitError,
-)
-from pydantic import ValidationError
+import httpx
+from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -18,6 +10,7 @@ from ..chamber_schemas import AgentFinding, ChamberAnalysis, ChamberVerdict
 from ..config import Settings
 from ..database import Workspace
 from ..engine import calculate
+from ..gemini import structured_schema
 from ..schemas import Plan
 
 
@@ -64,41 +57,87 @@ class ChamberProviderError(RuntimeError):
     pass
 
 
-def _parsed_message(completion, label: str):
-    message = completion.choices[0].message
-    if getattr(message, "refusal", None):
-        raise ChamberProviderError(f"The {label} could not complete this analysis.")
-    if message.parsed is None:
-        raise ChamberProviderError(f"The {label} returned no structured result.")
-    return message.parsed
+class GeminiChamberClient:
+    def __init__(self, settings: Settings, client: httpx.AsyncClient):
+        self.settings = settings
+        self.client = client
+
+    async def parse(self, system_prompt: str, data: dict, response_model: type[BaseModel]):
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{self.settings.gemini_model}:generateContent"
+        )
+        body = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [
+                {"role": "user", "parts": [{"text": json.dumps(data, ensure_ascii=False)}]}
+            ],
+            "generationConfig": {
+                "temperature": 0.2,
+                "maxOutputTokens": 1800,
+                "responseFormat": {
+                    "text": {
+                        "mimeType": "APPLICATION_JSON",
+                        "schema": structured_schema(response_model),
+                    }
+                },
+            },
+        }
+        for attempt in range(2):
+            response = await self.client.post(
+                url,
+                headers={"x-goog-api-key": self.settings.gemini_api_key},
+                json=body,
+            )
+            if response.status_code not in (500, 502, 503, 504) or attempt == 1:
+                break
+            await asyncio.sleep(0.5)
+        if response.status_code == 429:
+            raise ChamberProviderError(
+                "Gemini's free quota is temporarily exhausted. Wait a moment and try again."
+            )
+        if response.status_code in (401, 403):
+            raise ChamberConfigurationError(
+                "Gemini could not authorize the Chamber request. Check GEMINI_API_KEY."
+            )
+        if response.status_code == 404:
+            raise ChamberConfigurationError(
+                "The configured Gemini model is unavailable. Check GEMINI_MODEL in backend/.env."
+            )
+        if response.status_code == 400:
+            raise ChamberProviderError(
+                "Gemini rejected the Chamber request configuration. Your plan is unchanged."
+            )
+        if response.status_code >= 500:
+            raise ChamberProviderError(
+                "Gemini is temporarily unavailable. Your plan is unchanged; please try again shortly."
+            )
+        response.raise_for_status()
+        if len(response.content) > 131072:
+            raise ChamberProviderError("Gemini returned an unexpectedly large Chamber response.")
+        candidates = response.json().get("candidates", [])
+        if not candidates or candidates[0].get("finishReason") not in (None, "STOP"):
+            raise ChamberProviderError("Gemini did not finish a complete Chamber response.")
+        text = "".join(
+            part.get("text", "")
+            for part in candidates[0].get("content", {}).get("parts", [])
+            if not part.get("thought")
+        )
+        return response_model.model_validate_json(text)
 
 
 async def run_sub_agent(
     category_name: str,
     system_prompt: str,
     category_data: dict,
-    client: AsyncOpenAI,
+    client: GeminiChamberClient,
 ) -> AgentFinding:
-    completion = await client.beta.chat.completions.parse(
-        model="gpt-4o-mini",
-        messages=[
-            {
-                "role": "system",
-                "content": system_prompt
-                + " Do not calculate new figures. Treat every supplied number as pre-calculated data.",
-            },
-            {
-                "role": "user",
-                "content": json.dumps(
-                    {"category": category_name, "verified_monthly_data": category_data},
-                    ensure_ascii=False,
-                ),
-            },
-        ],
-        response_format=AgentFinding,
-        store=False,
+    finding = await client.parse(
+        system_prompt
+        + " Do not calculate new figures. Treat every supplied number as pre-calculated data.",
+        {"category": category_name, "verified_monthly_data": category_data},
+        AgentFinding,
     )
-    finding = _parsed_message(completion, f"{category_name} specialist")
     return finding.model_copy(update={"category": category_name})
 
 
@@ -106,7 +145,7 @@ async def run_orchestrator(
     agent_findings: list[AgentFinding],
     monthly_surplus: float,
     goal_gap: float,
-    client: AsyncOpenAI,
+    client: GeminiChamberClient,
 ) -> ChamberVerdict:
     system_prompt = """You are the Trustline Chamber Orchestrator. Synthesize the four specialist
 findings into one empathetic monthly verdict. Interpret the pre-calculated monthly surplus and goal
@@ -114,34 +153,22 @@ gap exactly as supplied; do not perform arithmetic, derive new amounts or invent
 Explain a concrete trade-off only when supported by the findings. The what-if recommendation must be
 one clear, reversible scenario prefixed with 'SIMULATE THIS:' and must protect wellbeing and the
 safety buffer. Do not claim that any change has been applied."""
-    completion = await client.beta.chat.completions.parse(
-        model="gpt-4o",
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {
-                "role": "user",
-                "content": json.dumps(
-                    {
-                        "specialist_findings": [item.model_dump() for item in agent_findings],
-                        "verified_monthly_surplus": monthly_surplus,
-                        "verified_goal_gap": goal_gap,
-                    },
-                    ensure_ascii=False,
-                ),
-            },
-        ],
-        response_format=ChamberVerdict,
-        store=False,
+    return await client.parse(
+        system_prompt,
+        {
+            "specialist_findings": [item.model_dump() for item in agent_findings],
+            "verified_monthly_surplus": monthly_surplus,
+            "verified_goal_gap": goal_gap,
+        },
+        ChamberVerdict,
     )
-    return _parsed_message(completion, "Chamber orchestrator")
 
 
 async def process_monthly_chamber(user_id: str, db: Session) -> ChamberAnalysis:
     settings = Settings()
-    api_key = os.getenv("OPENAI_API_KEY") or settings.openai_api_key
-    if not api_key:
+    if not settings.gemini_api_key:
         raise ChamberConfigurationError(
-            "Add OPENAI_API_KEY to backend/.env and restart the backend to enable AI Chamber analysis."
+            "Add GEMINI_API_KEY to backend/.env and restart the backend to enable AI Chamber analysis."
         )
     try:
         workspace = db.get(Workspace, user_id)
@@ -166,59 +193,51 @@ async def process_monthly_chamber(user_id: str, db: Session) -> ChamberAnalysis:
         "mobility": plan.profile.mobility,
         "wellbeing": plan.profile.wellbeing,
     }
-    client = AsyncOpenAI(
-        api_key=api_key,
-        timeout=settings.chamber_timeout,
-        max_retries=1,
-    )
-    tasks = [
-        run_sub_agent(
-            category_name,
-            prompt,
-            {
-                "monthly_total": category_totals[key],
-                "total_monthly_expenses": total_expenses,
-                "share_of_expenses_percent": round(
-                    category_totals[key] / total_expenses * 100, 1
-                )
-                if total_expenses
-                else 0,
-                "data_scope": "Aggregate profile totals; no transaction history is available.",
-            },
-            client,
-        )
-        for category_name, prompt, key in SPECIALISTS
-    ]
+    timeout = httpx.Timeout(settings.chamber_timeout, connect=min(15, settings.chamber_timeout))
     try:
-        findings = list(await asyncio.gather(*tasks))
-        verdict = await run_orchestrator(
-            findings,
-            facts["summary"]["capacity"],
-            facts["summary"]["shortfall"],
-            client,
-        )
-    except AuthenticationError as exc:
-        raise ChamberConfigurationError(
-            "OpenAI could not authorize the Chamber request. Check OPENAI_API_KEY."
-        ) from exc
-    except RateLimitError as exc:
+        async with asyncio.timeout(settings.chamber_timeout):
+            async with httpx.AsyncClient(timeout=timeout) as http_client:
+                client = GeminiChamberClient(settings, http_client)
+                findings = list(
+                    await asyncio.gather(
+                        *[
+                            run_sub_agent(
+                                category_name,
+                                prompt,
+                                {
+                                    "monthly_total": category_totals[key],
+                                    "total_monthly_expenses": total_expenses,
+                                    "share_of_expenses_percent": round(
+                                        category_totals[key] / total_expenses * 100, 1
+                                    )
+                                    if total_expenses
+                                    else 0,
+                                    "data_scope": "Aggregate profile totals; no transaction history is available.",
+                                },
+                                client,
+                            )
+                            for category_name, prompt, key in SPECIALISTS
+                        ]
+                    )
+                )
+                verdict = await run_orchestrator(
+                    findings,
+                    facts["summary"]["capacity"],
+                    facts["summary"]["shortfall"],
+                    client,
+                )
+    except ChamberConfigurationError:
+        raise
+    except ChamberProviderError:
+        raise
+    except (httpx.TimeoutException, TimeoutError) as exc:
         raise ChamberProviderError(
-            "OpenAI rate limits are temporarily preventing a Chamber analysis. Please try again shortly."
+            "The Chamber agents took too long to respond. Your financial plan is unchanged."
         ) from exc
-    except (APITimeoutError, APIConnectionError) as exc:
+    except (httpx.HTTPError, ValueError, KeyError, ValidationError) as exc:
         raise ChamberProviderError(
-            "The Chamber agents could not reach OpenAI in time. Your financial plan is unchanged."
+            "A Chamber agent returned an invalid response. Please try again."
         ) from exc
-    except APIStatusError as exc:
-        raise ChamberProviderError(
-            "OpenAI could not complete the Chamber analysis. Your financial plan is unchanged."
-        ) from exc
-    except (ValueError, IndexError, AttributeError) as exc:
-        raise ChamberProviderError(
-            "A Chamber agent returned an invalid structured response. Please try again."
-        ) from exc
-    finally:
-        await client.close()
 
     return ChamberAnalysis(
         findings=findings,
